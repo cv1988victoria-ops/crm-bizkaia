@@ -175,6 +175,18 @@
         .btn-danger { background: #fee2e2; color: var(--danger); border: none; }
         .badge-subzona { background: #eff6ff; color: var(--navy); border: 1px solid #bfdbfe; padding: 3px 8px; border-radius: 5px; font-weight: 600; font-size: 0.8rem; display: inline-block; }
         .badge-alert { background: #fee2e2; color: #991b1b; padding: 2px 7px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; margin-left: 5px; }
+                .footer {
+            background: rgba(11, 25, 44, 0.94);
+            backdrop-filter: blur(8px);
+            border-top: 2px solid var(--gold);
+            color: #cbd5e1;
+            text-align: center;
+            padding: 18px 20px;
+            margin-top: 40px;
+            font-size: 0.85rem;
+        }
+        .footer strong { color: var(--gold); }
+
     </style>
 </head>
 <body>
@@ -200,9 +212,10 @@
             <span class="agent-badge">✨ AGENTE CLASIFICADOR</span>
             <strong style="color: var(--navy); font-size: 1.05rem;">Registro Rápido tras Llamada</strong>
         </div>
-                <p style="margin: 0 0 10px; font-size: 0.85rem; color: #475569;">
-            Escribe lo que pasó en la llamada (nombre de la agencia, barrio/municipio, teléfono y resultado). El agente rellenará el formulario por ti:
+                       <p style="margin: 0 0 10px; font-size: 0.85rem; color: #475569;">
+            Escribe una llamada o <b>pega varias líneas de Google Maps de golpe (una debajo de otra)</b> para cargarlas todas automáticamente en tu Cola de Pendientes:
         </p>
+
         <div class="agent-input-row">
             <textarea id="notaRapidaAgente" placeholder="Ej: Inmo Etxeberria en Algorta, tel 688 111 222. Muy interesados, quedamos para visita el martes que viene."></textarea>
             <button type="button" class="btn-navy" onclick="ejecutarAgenteClasificador()">✨ Clasificar con Agente</button>
@@ -357,92 +370,193 @@
     }
 
     // MOTOR DE AGENTES VIRTUALES (REGLAS LOCALES SIN COSTE)
-        function ejecutarAgenteClasificador() {
-        const textoOriginal = document.getElementById('notaRapidaAgente').value.trim();
-        if (!textoOriginal) return alert("Escribe primero una nota rápida.");
-
+           function analizarTextoAgencia(textoOriginal) {
         const textoNorm = normalizarTexto(textoOriginal);
-        let accionesLog = [];
-        let szDetectada = null, zDetectada = null, subDetectada = null;
+        let szDetectada = document.getElementById('superzonaSelect').value;
+        let zDetectada = document.getElementById('zonaSelect').value;
+        let subDetectada = document.getElementById('subzonaSelect').value;
+        let ubicacionEncontrada = false;
 
         for (const [sz, zonas] of Object.entries(ESTRUCTURA_ZONAS)) {
             for (const [z, subzonas] of Object.entries(zonas)) {
                 for (const sub of subzonas) {
                     const subNorm = normalizarTexto(sub);
                     if (subNorm !== "centro" && textoNorm.includes(subNorm)) {
-                        szDetectada = sz; zDetectada = z; subDetectada = sub; break;
+                        szDetectada = sz; zDetectada = z; subDetectada = sub;
+                        ubicacionEncontrada = true; break;
                     }
                 }
-                if (subDetectada) break;
+                if (ubicacionEncontrada) break;
             }
-            if (subDetectada) break;
+            if (ubicacionEncontrada) break;
         }
 
-        if (!zDetectada) {
+        if (!ubicacionEncontrada) {
             for (const [sz, zonas] of Object.entries(ESTRUCTURA_ZONAS)) {
                 for (const [z, subzonas] of Object.entries(zonas)) {
                     if (textoNorm.includes(normalizarTexto(z))) {
-                        szDetectada = sz; zDetectada = z; subDetectada = subzonas[0]; break;
+                        szDetectada = sz; zDetectada = z; subDetectada = subzonas[0];
+                        ubicacionEncontrada = true; break;
                     }
                 }
-                if (zDetectada) break;
+                if (ubicacionEncontrada) break;
             }
         }
 
-        if (szDetectada && zDetectada) {
-            document.getElementById('superzonaSelect').value = szDetectada;
-            alCambiarSuperzona();
-            document.getElementById('zonaSelect').value = zDetectada;
-            alCambiarZona();
-            document.getElementById('subzonaSelect').value = subDetectada;
-            accionesLog.push(`📍 Ubicación: ${zDetectada} (${subDetectada})`);
-        }
-
         const matchTel = textoOriginal.match(/(\+34\s?)?[6789]\d{2}[\s.-]?\d{3}[\s.-]?\d{3}/);
-        if (matchTel) {
-            document.getElementById('contacto').value = matchTel[0].trim();
-            accionesLog.push(`📞 Tel: ${matchTel[0].trim()}`);
-        }
+        const telefono = matchTel ? matchTel[0].trim() : "Sin teléfono";
 
-        const posibleNombre = textoOriginal.split(/,|\.| en | tel| 6| 9/i)[0].trim();
-        if (posibleNombre && posibleNombre.length < 45) {
-            document.getElementById('nombre').value = posibleNombre;
-        }
+        const posibleNombre = textoOriginal.split(/,|\.| en | tel| 6| 7| 8| 9/i)[0].trim();
+        const nombre = (posibleNombre && posibleNombre.length < 55) ? posibleNombre : "Inmobiliaria sin nombre";
 
-        const palabrasVisita = ["visita", "vernos", "reunion", "oficina", "quedar", "quedamos", "cita", "pasarme", "acercarme", "lunes", "martes", "miercoles", "jueves", "viernes", "manana"];
-        const palabrasEspera = ["espera", "mas adelante", "ahora no", "verano", "6 meses", "ocupados", "llamar luego", "no interesa"];
+        const palabrasVisita = ["visita", "vernos", "reunion", "oficina", "quedar", "quedamos", "cita", "pasarme", "acercarme", "lunes", "martes", "miercoles", "jueves", "viernes", "manana", "acepta"];
+        const palabrasEspera = ["espera", "mas adelante", "ahora no", "verano", "6 meses", "ocupados", "llamar luego", "no interesa", "despues"];
 
         const esVisita = palabrasVisita.some(p => textoNorm.includes(p));
         const esEspera = palabrasEspera.some(p => textoNorm.includes(p));
 
+        let estado = 'pendiente';
+        let fechaVisita = '';
+        let fechaReLlamada = '';
+        let interes = 'Medio';
+
         if (esVisita) {
-            document.getElementById('estado').value = 'visita';
-            toggleFechaVisita();
-            const fechaSugerida = calcularFechaDesdeTexto(textoNorm);
-            document.getElementById('fechaVisita').value = fechaSugerida;
-            accionesLog.push(`✅ VISITA PRESENCIAL (${fechaSugerida})`);
+            estado = 'visita';
+            fechaVisita = calcularFechaDesdeTexto(textoNorm);
+            interes = 'Alto';
         } else if (esEspera) {
-            document.getElementById('estado').value = 'espera';
-            toggleFechaVisita();
-            accionesLog.push(`⏳ EN ESPERA (aviso a 6 meses)`);
-        } else {
-            document.getElementById('estado').value = 'pendiente';
-            toggleFechaVisita();
-            accionesLog.push(`📋 Añadido a COLA DE PENDIENTES`);
+            estado = 'espera';
+            fechaReLlamada = sumar6Meses(hoy);
+            interes = 'Bajo';
         }
 
-        if (textoNorm.includes("muy interesad") || textoNorm.includes("encantad") || esVisita) {
-            document.getElementById('interes').value = 'Alto';
-        } else if (esEspera) {
-            document.getElementById('interes').value = 'Bajo';
-        } else {
-            document.getElementById('interes').value = 'Medio';
+        if (textoNorm.includes("muy interesad") || textoNorm.includes("encantad")) {
+            interes = 'Alto';
         }
 
-        document.getElementById('notas').value = textoOriginal;
+        return {
+            superzona: szDetectada,
+            zona: zDetectada,
+            subzona: subDetectada,
+            ubicacionEncontrada,
+            nombre,
+            contacto: telefono,
+            estado,
+            fechaVisita,
+            fechaReLlamada,
+            interes,
+            notas: textoOriginal
+        };
+    }
+
+    function ejecutarAgenteClasificador() {
+        const rawText = document.getElementById('notaRapidaAgente').value.trim();
+        if (!rawText) return alert("Escribe una nota o pega varias líneas de agencias.");
+
+        const lineas = rawText.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 3);
         const logDiv = document.getElementById('agentLog');
+
+        // MODO MASIVO: Si pegaste 2 o más líneas, las guarda todas de golpe en la cola
+        if (lineas.length > 1) {
+            let guardadas = 0;
+            lineas.forEach((linea, index) => {
+                const datos = analizarTextoAgencia(linea);
+                registros.push({
+                    id: Date.now() + index,
+                    superzona: datos.superzona,
+                    zona: datos.zona,
+                    subzona: datos.subzona,
+                    nombre: datos.nombre,
+                    contacto: datos.contacto,
+                    fechaLlamada: hoy,
+                    interes: datos.interes,
+                    estado: datos.estado,
+                    fechaVisita: datos.fechaVisita,
+                    fechaReLlamada: datos.fechaReLlamada,
+                    notas: datos.notas
+                });
+                guardadas++;
+            });
+
+            document.getElementById('notaRapidaAgente').value = '';
+            guardarDB();
+
+            logDiv.style.display = 'block';
+            logDiv.innerHTML = `<strong>🚀 ¡Carga Masiva Completada!</strong> El agente ha procesado y guardado <b>${guardadas} agencias</b> automáticamente en sus respectivas zonas.`;
+            return;
+        }
+
+        // MODO INDIVIDUAL (1 línea): Rellena el formulario para que lo revises
+        const datos = analizarTextoAgencia(lineas[0]);
+        let accionesLog = [];
+
+        if (datos.ubicacionEncontrada) {
+            document.getElementById('superzonaSelect').value = datos.superzona;
+            alCambiarSuperzona();
+            document.getElementById('zonaSelect').value = datos.zona;
+            alCambiarZona();
+            document.getElementById('subzonaSelect').value = datos.subzona;
+            accionesLog.push(`📍 Ubicación: ${datos.zona} (${datos.subzona})`);
+        } else {
+            accionesLog.push(`⚠️ Barrio no detectado en el texto`);
+        }
+
+        document.getElementById('nombre').value = datos.nombre;
+        if (datos.contacto !== "Sin teléfono") {
+            document.getElementById('contacto').value = datos.contacto;
+            accionesLog.push(`📞 Tel: ${datos.contacto}`);
+        }
+
+        document.getElementById('estado').value = datos.estado;
+        toggleFechaVisita();
+        if (datos.estado === 'visita') {
+            document.getElementById('fechaVisita').value = datos.fechaVisita;
+            accionesLog.push(`✅ VISITA PRESENCIAL (${datos.fechaVisita})`);
+        } else if (datos.estado === 'espera') {
+            accionesLog.push(`⏳ EN ESPERA (aviso 6 meses)`);
+        } else {
+            accionesLog.push(`📋 Cola de Pendientes`);
+        }
+
+        document.getElementById('interes').value = datos.interes;
+        document.getElementById('notas').value = datos.notas;
+
         logDiv.style.display = 'block';
         logDiv.innerHTML = `<strong>🤖 Resumen del Agente:</strong> ${accionesLog.join(' • ')}`;
+    }
+
+    // CLASIFICAR CON NOTA RÁPIDA DESDE LA COLA DE PENDIENTES
+    function clasificarConNotaDesdeCola(id) {
+        const item = registros.find(r => r.id === id);
+        if (!item) return;
+
+        const frase = prompt(`🤖 Agente Clasificador para "${item.nombre}":\nEscribe qué pasó en la llamada (ej: "Quedamos el jueves" o "Ahora no, llamar en 6 meses"):`);
+        if (!frase || !frase.trim()) return;
+
+        const analisis = analizarTextoAgencia(frase.trim());
+
+        if (analisis.estado === 'visita') {
+            item.estado = 'visita';
+            item.fechaLlamada = hoy;
+            item.fechaVisita = analisis.fechaVisita;
+            item.fechaReLlamada = '';
+            item.interes = 'Alto';
+            item.notas = `${frase.trim()} | Dir: ${item.notas}`;
+            alert(`✅ Clasificada como VISITA PRESENCIAL para el ${analisis.fechaVisita}`);
+        } else if (analisis.estado === 'espera') {
+            item.estado = 'espera';
+            item.fechaLlamada = hoy;
+            item.fechaReLlamada = sumar6Meses(hoy);
+            item.interes = analisis.interes;
+            item.notas = `${frase.trim()} | Dir: ${item.notas}`;
+            alert(`⏳ Movida a EN ESPERA. Aviso programado para el ${item.fechaReLlamada}`);
+        } else {
+            // Si no detectó ni visita ni espera, guarda la nota y pregunta qué hacer
+            item.notas = `${frase.trim()} | ${item.notas}`;
+            alert(`📝 Nota guardada en la agencia pendiente (el agente no detectó fecha de visita ni orden de espera).`);
+        }
+
+        guardarDB();
     }
 
     function calcularFechaDesdeTexto(textoNorm) {
@@ -660,7 +774,7 @@
                 const filasHTML = lista.map(r => {
                     const soloNum = r.contacto.replace(/[^\d+]/g, '');
                     const btnLlamar = soloNum ? `<a href="tel:${soloNum}" style="text-decoration:none;"><button type="button" class="btn-sm btn-outline" title="Llamar ahora">📞</button></a>` : '';
-                    return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto}</div><div>${r.interes}</div><div>${r.fechaLlamada}</div><div>${r.notas || '-'}</div><div class="actions">${btnLlamar}<button class="btn-sm btn-success" onclick="moverAVisita(${r.id})" title="Acepta Visita">✅ Visita</button><button class="btn-sm btn-outline" onclick="moverAEspera(${r.id})" title="Dejar en Espera 6M">⏳ 6M</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
+                    return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto}</div><div>${r.interes}</div><div>${r.fechaLlamada}</div><div>${r.notas || '-'}</div><div class="actions">${btnLlamar}<button class="btn-sm btn-navy" onclick="clasificarConNotaDesdeCola(${r.id})" title="Clasificar escribiendo una frase rápida">🤖 Nota</button><button class="btn-sm btn-success" onclick="moverAVisita(${r.id})" title="Acepta Visita">✅</button><button class="btn-sm btn-outline" onclick="moverAEspera(${r.id})" title="Dejar en Espera 6M">⏳</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
                 }).join('');
                 return `<div class="zona-bloque bloque-pendiente"><div class="zona-header header-pendiente"><div><span>📋 ${zonaItem}</span> <span class="superzona-tag">${szNombre}</span></div><span>${lista.length} pendiente(s)</span></div><div class="grid-scroll"><div class="grid-fila grid-head"><div>Subzona</div><div>Inmobiliaria</div><div>Contacto</div><div>Interés</div><div>Añadido</div><div>Notas</div><div>Clasificar Llamada</div></div>${filasHTML}</div></div>`;
             }).join('');
@@ -731,5 +845,11 @@
         navigator.serviceWorker.register('./sw.js');
     }
 </script>
+
+<footer class="footer">
+    © 2026 <strong>Grupo Vargas</strong> • CRM Bizkaia — Todos los derechos reservados
+</footer>
+
 </body>
 </html>
+
