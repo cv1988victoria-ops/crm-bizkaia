@@ -449,14 +449,80 @@
         };
     }
 
-    function ejecutarAgenteClasificador() {
+        function ejecutarAgenteClasificador() {
         const rawText = document.getElementById('notaRapidaAgente').value.trim();
-        if (!rawText) return alert("Escribe una nota o pega varias líneas de agencias.");
+        if (!rawText) return alert("Pega el texto copiado de Google Maps o escribe una nota.");
 
-        const lineas = rawText.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 3);
+        const lineas = rawText.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
         const logDiv = document.getElementById('agentLog');
 
-        // MODO MASIVO: Si pegaste 2 o más líneas, las guarda todas de golpe en la cola
+        // DETECTOR DE PEGADO CRUDO DE GOOGLE MAPS (Busca líneas con estrellas/reseñas tipo "4,7" o "(261)")
+        const indicesEstrellas = [];
+        lineas.forEach((linea, idx) => {
+            if (/^\d[.,]\d/.test(linea) || /\(\d+\)/.test(linea)) {
+                indicesEstrellas.push(idx);
+            }
+        });
+
+        // MODO GOOGLE MAPS (1 o varias fichas copiadas de la lista izquierda de Maps)
+        if (indicesEstrellas.length >= 1) {
+            let guardadas = 0;
+
+            indicesEstrellas.forEach((idxEstrella, i) => {
+                // El nombre de la agencia siempre está justo 1 línea arriba de las estrellas
+                const nombreAgencia = idxEstrella > 0 ? lineas[idxEstrella - 1] : "Inmobiliaria Maps";
+                
+                // El bloque de esta agencia va desde sus estrellas hasta 1 línea antes de las estrellas de la siguiente
+                const finBloque = (i + 1 < indicesEstrellas.length) ? indicesEstrellas[i + 1] - 1 : lineas.length;
+                const bloqueLineas = lineas.slice(idxEstrella + 1, finBloque);
+                const textoBloque = bloqueLineas.join(" | ");
+
+                // Extraer teléfono del bloque
+                const matchTel = textoBloque.match(/(\+34\s?)?[6789]\d{2}[\s.-]?\d{3}[\s.-]?\d{3}/);
+                const telefono = matchTel ? matchTel[0].trim() : "Sin teléfono";
+
+                // Extraer dirección limpia (la línea que tiene "Agencia inmobiliaria" o nombre de calle)
+                let direccion = "";
+                for (const l of bloqueLineas) {
+                    if (l.includes("Agencia inmobiliaria")) {
+                        direccion = l.replace(/Agencia inmobiliaria\s*[·•-]?\s*/i, "").trim();
+                        break;
+                    }
+                }
+                if (!direccion) {
+                    const lineaCalle = bloqueLineas.find(l => /(kalea|calle|avda|avenida|plaza|alameda|gran via|k\.|c\/)/i.test(l) && !l.startsWith('"'));
+                    if (lineaCalle) direccion = lineaCalle;
+                }
+
+                // Detectar ubicación en el bloque o usar la seleccionada actualmente en el formulario
+                const analisisUbicacion = analizarTextoAgencia(`${nombreAgencia} ${direccion}`);
+
+                registros.push({
+                    id: Date.now() + i,
+                    superzona: analisisUbicacion.superzona,
+                    zona: analisisUbicacion.zona,
+                    subzona: analisisUbicacion.subzona,
+                    nombre: nombreAgencia,
+                    contacto: telefono,
+                    fechaLlamada: hoy,
+                    interes: "Medio",
+                    estado: "pendiente",
+                    fechaVisita: "",
+                    fechaReLlamada: "",
+                    notas: direccion || "Importado desde Google Maps"
+                });
+                guardadas++;
+            });
+
+            document.getElementById('notaRapidaAgente').value = '';
+            guardarDB();
+
+            logDiv.style.display = 'block';
+            logDiv.innerHTML = `<strong>🗺️ ¡Agente Google Maps Completado!</strong> Se han limpiado y guardado <b>${guardadas} inmobiliarias</b> en la Cola de Pendientes (en <b>${document.getElementById('zonaSelect').value} - ${document.getElementById('subzonaSelect').value}</b>).`;
+            return;
+        }
+
+        // MODO LÍNEAS LIMPIAS (2 o más líneas escritas a mano)
         if (lineas.length > 1) {
             let guardadas = 0;
             lineas.forEach((linea, index) => {
@@ -482,11 +548,11 @@
             guardarDB();
 
             logDiv.style.display = 'block';
-            logDiv.innerHTML = `<strong>🚀 ¡Carga Masiva Completada!</strong> El agente ha procesado y guardado <b>${guardadas} agencias</b> automáticamente en sus respectivas zonas.`;
+            logDiv.innerHTML = `<strong>🚀 ¡Carga Masiva Completada!</strong> Se han guardado <b>${guardadas} agencias</b> en sus respectivas zonas.`;
             return;
         }
 
-        // MODO INDIVIDUAL (1 línea): Rellena el formulario para que lo revises
+        // MODO INDIVIDUAL (1 sola línea)
         const datos = analizarTextoAgencia(lineas[0]);
         let accionesLog = [];
 
@@ -524,6 +590,7 @@
         logDiv.style.display = 'block';
         logDiv.innerHTML = `<strong>🤖 Resumen del Agente:</strong> ${accionesLog.join(' • ')}`;
     }
+
 
     // CLASIFICAR CON NOTA RÁPIDA DESDE LA COLA DE PENDIENTES
     function clasificarConNotaDesdeCola(id) {
