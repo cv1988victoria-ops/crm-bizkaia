@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRM Bizkaia • Grupo Vargas</title>
+    <style>
+        :root {
+            --navy: #0b192c;
+            --navy-light: #152a47;
+            --gold: #d4af37;
+            --gold-hover: #b8962e;
+            --success: #16a34a;
+            --warning: #d97706;
+            --danger: #dc2626;
+            --text: #1e293b;
+            --border: #cbd5e1;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+        
+        body {
+            margin: 0;
+            color: var(--text);
+            min-height: 100vh;
+            background-color: #07111e;
+            background-image: linear-gradient(rgba(7, 17, 30, 0.72), rgba(7, 17, 30, 0.85)),
+                              url('fondo agentes.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+
+        /* Barra Superior Corporativa */
+        .topbar {
+            background: rgba(11, 25, 44, 0.94);
+            backdrop-filter: blur(8px);
+            border-bottom: 2px solid var(--gold);
+            padding: 14px 24px;
+            margin-bottom: 26px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+        }
+        .topbar-inner {
+            max-width: 1180px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .brand { display: flex; align-items: center; gap: 16px; }
+        .brand-logo { display: flex; flex-direction: column; align-items: center; line-height: 1; }
+        .brand-title h1 { margin: 0; font-size: 1.45rem; color: #ffffff; letter-spacing: 0.3px; }
+        .brand-title h1 span { color: var(--gold); }
+        .brand-title small { color: #cbd5e1; font-size: 0.85rem; display: block; margin-top: 3px; }
+
+        .container { max-width: 1180px; margin: 0 auto; padding: 0 20px 40px; }
+
+        button {
+            cursor: pointer; border-radius: 6px; padding: 9px 16px;
+            font-weight: 600; font-size: 0.88rem; transition: 0.2s;
+        }
+        .btn-export {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            color: #ffffff;
+        }
+        .btn-export:hover { background: rgba(255, 255, 255, 0.18); border-color: var(--gold); }
+
+        .btn-navy {
+            background: var(--navy);
+            color: #ffffff;
+            border: 1px solid var(--gold);
+        }
+        .btn-navy:hover { background: var(--navy-light); box-shadow: 0 2px 10px rgba(212, 175, 55, 0.3); }
+
+        .btn-primary { background: var(--navy); color: white; border: none; }
+        .btn-primary:hover { background: var(--navy-light); }
+        .btn-outline { background: white; border: 1px solid #cbd5e1; color: var(--text); }
+        .btn-outline:hover { background: #f1f5f9; }
+
+        /* Tarjetas Cristal / Blancas */
+        .agent-box {
+            background: rgba(248, 250, 252, 0.94);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--gold);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+        }
+        .agent-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+        .agent-badge {
+            background: var(--navy);
+            color: var(--gold);
+            border: 1px solid var(--gold);
+            font-size: 0.74rem;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+        }
+        .agent-input-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: stretch; }
+        .agent-input-row textarea {
+            flex: 1; min-width: 280px; padding: 11px 14px; border: 1px solid #cbd5e1;
+            border-radius: 8px; font-size: 0.92rem; resize: vertical; min-height: 64px;
+            background: #ffffff;
+        }
+        .agent-log {
+            margin-top: 10px; font-size: 0.85rem; color: var(--navy); background: #fef9c3;
+            border: 1px solid #fde047; padding: 8px 12px; border-radius: 6px; display: none;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; }
+        .form-group { display: flex; flex-direction: column; gap: 5px; }
+        label { font-size: 0.8rem; font-weight: 600; color: #334155; }
+        input, select { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; background: white; color: #0f172a; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.2); }
+
+        .filters {
+            display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 12px 16px; border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+            margin-bottom: 22px;
+        }
+
+        .section-title {
+            font-size: 1.15rem; margin: 26px 0 12px; color: #ffffff;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+            display: flex; align-items: center; gap: 8px;
+        }
+
+        .zona-bloque { background: rgba(255, 255, 255, 0.97); border-radius: 10px; margin-bottom: 18px; overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,0.2); }
+        .bloque-visita { border: 1px solid var(--gold); }
+        .bloque-espera { border: 1px solid #fde68a; }
+        .zona-header { padding: 11px 16px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+        .header-visita { background: var(--navy); color: #ffffff; border-bottom: 1px solid var(--gold); }
+        .header-espera { background: #fef3c7; color: #92400e; }
+        .superzona-tag { font-size: 0.76rem; font-weight: 600; background: rgba(212, 175, 55, 0.2); color: var(--gold); border: 1px solid rgba(212, 175, 55, 0.5); padding: 2px 8px; border-radius: 4px; }
+        .header-espera .superzona-tag { background: rgba(255,255,255,0.7); color: #92400e; border: none; }
+
+        .grid-scroll { overflow-x: auto; }
+        .grid-fila {
+            display: grid;
+            grid-template-columns: 1.1fr 1.3fr 1.2fr 0.7fr 1.1fr 1.4fr 1.4fr;
+            gap: 10px; padding: 12px 15px; border-bottom: 1px solid #e2e8f0;
+            align-items: center; font-size: 0.88rem; min-width: 860px;
+        }
+        .grid-head { background: #f8fafc; font-weight: 600; color: #475569; font-size: 0.82rem; }
+        .empty-msg {
+            padding: 18px 20px; color: #475569; font-style: italic; font-size: 0.9rem;
+            background: rgba(255, 255, 255, 0.95); border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+        }
+
+        .actions { display: flex; gap: 4px; flex-wrap: wrap; }
+        .btn-sm { padding: 5px 8px; font-size: 0.78rem; }
+        .btn-success { background: var(--success); color: white; border: none; }
+        .btn-danger { background: #fee2e2; color: var(--danger); border: none; }
+        .badge-subzona { background: #eff6ff; color: var(--navy); border: 1px solid #bfdbfe; padding: 3px 8px; border-radius: 5px; font-weight: 600; font-size: 0.8rem; display: inline-block; }
+        .badge-alert { background: #fee2e2; color: #991b1b; padding: 2px 7px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; margin-left: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="topbar">
+    <div class="topbar-inner">
+                <div class="brand">
+            <img src="Logotipo corporativo Grupo Vargas.png" alt="Grupo Vargas" style="height: 62px; width: auto; object-fit: contain; border-radius: 6px;">
+            <div class="brand-title">
+                <h1>CRM Bizkaia <span>•</span> Gestión Inmobiliaria</h1>
+                <small>Sistema Inteligente de Clasificación y Seguimiento Comercial</small>
+            </div>
+        </div>
+
+        <button class="btn-export" onclick="exportarCSV()">📥 Exportar a Excel (CSV)</button>
+    </div>
+</div>
+
+<div class="container">
+    <!-- AGENTE CLASIFICADOR EXPRESS -->
+    <div class="agent-box">
+        <div class="agent-header">
+            <span class="agent-badge">✨ AGENTE CLASIFICADOR</span>
+            <strong style="color: var(--navy); font-size: 1.05rem;">Registro Rápido tras Llamada</strong>
+        </div>
+                <p style="margin: 0 0 10px; font-size: 0.85rem; color: #475569;">
+            Escribe lo que pasó en la llamada (nombre de la agencia, barrio/municipio, teléfono y resultado). El agente rellenará el formulario por ti:
+        </p>
+        <div class="agent-input-row">
+            <textarea id="notaRapidaAgente" placeholder="Ej: Inmo Etxeberria en Algorta, tel 688 111 222. Muy interesados, quedamos para visita el martes que viene."></textarea>
+            <button type="button" class="btn-navy" onclick="ejecutarAgenteClasificador()">✨ Clasificar con Agente</button>
+        </div>
+        <div id="agentLog" class="agent-log"></div>
+    </div>
+
+    <!-- FORMULARIO PRINCIPAL -->
+    <div class="card">
+        <form id="prospectForm" class="form-grid">
+            <div class="form-group">
+                <label>1. Superzona *</label>
+                <select id="superzonaSelect" onchange="alCambiarSuperzona()" required></select>
+            </div>
+            <div class="form-group">
+                <label>2. Zona (Municipio) *</label>
+                <select id="zonaSelect" onchange="alCambiarZona()" required></select>
+            </div>
+            <div class="form-group">
+                <label>3. Subzona (Barrio) *</label>
+                <select id="subzonaSelect" required></select>
+            </div>
+            <div class="form-group">
+                <label>Nombre Inmobiliaria *</label>
+                <input type="text" id="nombre" placeholder="Ej. Inmo Abando" required>
+            </div>
+            <div class="form-group">
+                <label>Contacto y Teléfono *</label>
+                <input type="text" id="contacto" placeholder="Ana - 600 123 456" required>
+            </div>
+            <div class="form-group">
+                <label>Fecha Llamada *</label>
+                <input type="date" id="fechaLlamada" required>
+            </div>
+            <div class="form-group">
+                <label>Nivel de Interés</label>
+                <select id="interes">
+                    <option value="Alto">Alto</option>
+                    <option value="Medio" selected>Medio</option>
+                    <option value="Bajo">Bajo</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Resultado / Próximo Paso *</label>
+                <select id="estado" onchange="toggleFechaVisita()">
+                    <option value="visita">✅ Acepta Visita Presencial</option>
+                    <option value="espera">⏳ Dejar en Espera (6 meses)</option>
+                </select>
+            </div>
+            <div class="form-group" id="grupoFechaVisita">
+                <label>Fecha de Visita *</label>
+                <input type="date" id="fechaVisita">
+            </div>
+            <div class="form-group">
+                <label>Notas</label>
+                <input type="text" id="notas" placeholder="Observaciones...">
+            </div>
+            <div class="form-group" style="justify-content: flex-end;">
+                <button type="submit" class="btn-navy">💾 Confirmar y Guardar</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- FILTROS -->
+    <div class="filters">
+        <strong>🔍 Filtrar vista:</strong>
+        <select id="filtroSuperzona" onchange="alCambiarFiltroSuperzona()">
+            <option value="TODAS">Todas las Superzonas (6)</option>
+        </select>
+        <select id="filtroZona" onchange="renderizar()">
+            <option value="TODAS">Todas las Zonas (33)</option>
+        </select>
+        <input type="text" id="buscadorTexto" onkeyup="renderizar()" placeholder="🔎 Buscar agencia o teléfono..." style="margin-left: auto; min-width: 220px;">
+    </div>
+
+    <!-- LISTADOS CLASIFICADOS -->
+    <h2 class="section-title" id="tituloVisitas">🔥 Prioridad: Visitas Presenciales (0)</h2>
+    <div id="contenedorVisitas"></div>
+
+    <h2 class="section-title" id="tituloEspera">⏳ En Espera: Recordatorio a 6 Meses (0)</h2>
+    <div id="contenedorEspera"></div>
+</div>
+
+<script>
+    const ESTRUCTURA_ZONAS = {
+        "1. Bilbao (Núcleo Central)": {
+            "Bilbao": [
+                "Abando", "Altamira", "Amezola", "Arangoiti", "Atxuri", "Basurto", "Begoña",
+                "Bilbao la Vieja", "Bolueta", "Casco Viejo", "Castaños", "Ibarrekolanda", "Indautxu",
+                "Iralabarri", "Iturralde", "Iturrigorri-Peñascal", "La Peña", "Larraskitu",
+                "Masustegi-Monte Caramelo", "Matiko-Ciudad Jardín", "Miribilla", "Olabeaga",
+                "Otxarkoaga", "Rekaldeberri", "San Adrián", "San Francisco", "San Ignacio-Elorrieta",
+                "San Pedro de Deusto-La Ribera", "Santutxu", "Solokoetxe", "Txurdinaga",
+                "Uretamendi", "Uribarri", "Zabala", "Zorrotza", "Zurbaran-Arabella"
+            ]
+        },
+        "2. Margen Izquierda y Zona Minera": {
+            "Barakaldo": ["Barakaldo Centro", "Cruces (Gurutzeta)", "San Vicente", "Zuazo-Arteagabeitia", "Bagatza-Santa Teresa", "Retuerto", "Lutxana", "Burtzeña", "Desierto", "El Regato"],
+            "Sestao": ["Kueto", "Markonzaga", "Albiz", "Azeta", "La Iberia", "Rebonza", "Simondrogas"],
+            "Portugalete": ["Centro-Casco Viejo", "Repelega", "Buenavista", "La Florida", "Azeta", "Abatxolo", "Pando"],
+            "Santurtzi": ["Centro", "Kabiezes", "Mamariga", "Las Viñas", "San Juan", "Peñota", "El Villar"],
+            "Zierbena": ["La Arena", "El Puerto", "Kardeo", "Valle", "San Mamés"],
+            "Muskiz": ["San Julián", "Pobeña", "Kobaron", "San Juan", "Memerea"],
+            "Abanto Zierbena": ["Gallarta", "Las Carreras", "Sanfuentes", "Putxeta", "Triano"],
+            "Ortuella": ["Nocedal", "Urioste", "Golifar", "Cadegal", "Granada"],
+            "Trapagaran": ["Centro (Valle de Trápaga)", "La Arboleda (Zugaztieta)", "San Gabriel", "Ugarte", "Galindo-Salcedillo"],
+            "Alonsotegi": ["Irauregi", "Arbuio", "Azordoiaga", "Pertxeta"]
+        },
+"3. Margen Derecha": {
+            "Erandio": ["Altzaga", "Astrabudua", "Erandio Goikoa", "Arriaga", "Goierri", "Lutxana-Enekuri"],
+            "Leioa": ["Elexalde", "Las Arenas-Lamiako", "Artaza", "Pinueta", "Ondiz", "San Bartolomé", "Udondo"],
+            "Getxo": ["Algorta", "Las Arenas (Areeta)", "Neguri", "Romo", "Andra Mari"],
+            "Berango": ["Berango-Centro", "Karabigane", "Lantzarte", "Santa Ana"]
+        },
+        "4. Uribe-Kosta": {
+            "Sopelana": ["Moreaga", "Larrabasterra", "Arriatera-Atxabiribil", "Bareño"],
+            "Urduliz": ["Elortza", "Dobaran", "Landa", "Antsonekoa"],
+            "Barrika": ["Elexalde", "Goierri", "Barrikabaso", "Meñakoz"],
+            "Plentzia": ["Casco Histórico", "Txipio", "Isuskiza", "Gandia"]
+        },
+        "5. Txorierri": {
+            "Sondika": ["Izarza", "Sangroniz", "Basozabal", "Berreteaga"],
+            "Loiu": ["Zabaloetxe", "Elotxelerri", "Lauroeta"],
+            "Derio": ["Arteaga", "San Isidro", "Aldekone"],
+            "Zamudio": ["Arteaga", "Geldo", "Santimami", "Ugaldeguren"],
+            "Lezama": ["Aretxalde", "Garaioltza", "Goitioltza"],
+            "Larrabetzu": ["Goikoelexalde", "Sarrikola", "Astoreka"]
+        },
+        "6. Hego Uribe / Alto Nervión": {
+            "Etxebarri": ["San Antonio", "Kukullaga", "Legizamon"],
+            "Basauri": ["Arizgoiti", "Ariz", "Urbi", "San Miguel", "El Kalero", "Pozokoetxe", "Artunduaga"],
+            "Galdakao": ["Kurtzea", "Urreta", "Zuazo", "Aperribai", "Bengoetxe", "Elexalde", "Erletxe", "Usansolo"],
+            "Arrigorriaga": ["Centro", "Abusu-La Peña", "Ollargan", "Kubo", "Martiartu"],
+            "Zaratamo": ["Elexalde", "Arkotxa", "Burbustu"],
+            "Arrankudiaga": ["Arene", "Elexalde", "Iberlanda", "Zollo"],
+            "Ugao-Miraballes": ["Centro", "Udiarraga", "Leitoki", "Markio"],
+            "Zeberio": ["Zubialde", "Ermitabarri", "Arkulanda", "Solatxi"]
+        }
+    };
+
+    const hoy = new Date().toISOString().split('T')[0];
+    document.getElementById('fechaLlamada').value = hoy;
+
+    let registros = JSON.parse(localStorage.getItem('inmobiliarias_bizkaia_db')) || [];
+
+    function normalizarTexto(txt) {
+        return txt.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    }
+
+    // MOTOR DE AGENTES VIRTUALES (REGLAS LOCALES SIN COSTE)
+    function ejecutarAgenteClasificador() {
+        const textoOriginal = document.getElementById('notaRapidaAgente').value.trim();
+        if (!textoOriginal) return alert("Escribe primero una nota rápida sobre la llamada.");
+
+        const textoNorm = normalizarTexto(textoOriginal);
+        let accionesLog = [];
+
+        // 1. AGENTE GEOGRÁFICO: Detectar Subzona o Zona en las 190 opciones
+        let szDetectada = null, zDetectada = null, subDetectada = null;
+
+        // Buscar coincidencia exacta por Subzona primero (excluyendo genéricas como "Centro")
+        for (const [sz, zonas] of Object.entries(ESTRUCTURA_ZONAS)) {
+            for (const [z, subzonas] of Object.entries(zonas)) {
+                for (const sub of subzonas) {
+                    const subNorm = normalizarTexto(sub);
+                    if (subNorm !== "centro" && textoNorm.includes(subNorm)) {
+                        szDetectada = sz;
+                        zDetectada = z;
+                        subDetectada = sub;
+                        break;
+                    }
+                }
+                if (subDetectada) break;
+            }
+            if (subDetectada) break;
+        }
+
+        // Si no encontró subzona específica, buscar por Zona (Municipio)
+        if (!zDetectada) {
+            for (const [sz, zonas] of Object.entries(ESTRUCTURA_ZONAS)) {
+                for (const [z, subzonas] of Object.entries(zonas)) {
+                    if (textoNorm.includes(normalizarTexto(z))) {
+                        szDetectada = sz;
+                        zDetectada = z;
+                        subDetectada = subzonas[0];
+                        break;
+                    }
+                }
+                if (zDetectada) break;
+            }
+        }
+
+        if (szDetectada && zDetectada) {
+            document.getElementById('superzonaSelect').value = szDetectada;
+            alCambiarSuperzona();
+            document.getElementById('zonaSelect').value = zDetectada;
+            alCambiarZona();
+            document.getElementById('subzonaSelect').value = subDetectada;
+            accionesLog.push(`📍 Ubicación detectada: ${zDetectada} (${subDetectada})`);
+        } else {
+            accionesLog.push(`⚠️ No detecté el barrio exacto, verifica los desplegables.`);
+        }
+
+        // 2. AGENTE DE DATOS: Extraer teléfono y nombre probable
+        const matchTel = textoOriginal.match(/(\+34\s?)?[6789]\d{2}[\s.-]?\d{3}[\s.-]?\d{3}/);
+        if (matchTel) {
+            document.getElementById('contacto').value = matchTel[0].trim();
+            accionesLog.push(`📞 Teléfono extraído: ${matchTel[0].trim()}`);
+        }
+
+        // Extraer nombre de agencia (toma la primera frase antes de coma, punto o "en ")
+        const posibleNombre = textoOriginal.split(/,|\.| en | tel| 6| 9/i)[0].trim();
+        if (posibleNombre && posibleNombre.length < 45) {
+            document.getElementById('nombre').value = posibleNombre;
+        }
+
+        // 3. AGENTE DE INTENCIÓN: Visita vs Espera + Interés
+        const palabrasVisita = ["visita", "vernos", "reunion", "oficina", "quedar", "quedamos", "cita", "pasarme", "acercarme", "lunes", "martes", "miercoles", "jueves", "viernes", "manana"];
+        const esVisita = palabrasVisita.some(p => textoNorm.includes(p));
+
+        if (esVisita) {
+            document.getElementById('estado').value = 'visita';
+            toggleFechaVisita();
+            // Calcular fecha sugerida (mañana o próximo día de la semana mencionado)
+            const fechaSugerida = calcularFechaDesdeTexto(textoNorm);
+            document.getElementById('fechaVisita').value = fechaSugerida;
+            accionesLog.push(`✅ Clasificado como VISITA PRESENCIAL (${fechaSugerida})`);
+        } else {
+            document.getElementById('estado').value = 'espera';
+            toggleFechaVisita();
+            accionesLog.push(`⏳ Clasificado EN ESPERA (aviso automático a 6 meses)`);
+        }
+
+        // Nivel de interés
+        if (textoNorm.includes("muy interesad") || textoNorm.includes("encantad") || esVisita) {
+            document.getElementById('interes').value = 'Alto';
+        } else if (textoNorm.includes("poco") || textoNorm.includes("no le interesa") || textoNorm.includes("cerrad")) {
+            document.getElementById('interes').value = 'Bajo';
+        } else {
+            document.getElementById('interes').value = 'Medio';
+        }
+
+        document.getElementById('notas').value = textoOriginal;
+
+        const logDiv = document.getElementById('agentLog');
+        logDiv.style.display = 'block';
+        logDiv.innerHTML = `<strong>🤖 Resumen del Agente:</strong> ${accionesLog.join(' • ')} <br><small>Revisa los campos abajo y pulsa <b>"Confirmar y Guardar"</b>.</small>`;
+    }
+
+    function calcularFechaDesdeTexto(textoNorm) {
+        const fecha = new Date();
+        const diasSemana = { "domingo": 0, "lunes": 1, "martes": 2, "miercoles": 3, "jueves": 4, "viernes": 5, "sabado": 6 };
+
+        if (textoNorm.includes("manana")) {
+            fecha.setDate(fecha.getDate() + 1);
+            return fecha.toISOString().split('T')[0];
+        }
+
+        for (const [nombreDia, numDia] of Object.entries(diasSemana)) {
+            if (textoNorm.includes(nombreDia)) {
+                const hoyNum = fecha.getDay();
+                let diff = numDia - hoyNum;
+                if (diff <= 0) diff += 7;
+                fecha.setDate(fecha.getDate() + diff);
+                return fecha.toISOString().split('T')[0];
+            }
+        }
+
+        // Por defecto, sugiere dentro de 2 días
+        fecha.setDate(fecha.getDate() + 2);
+        return fecha.toISOString().split('T')[0];
+    }
+
+    // AGENTE REDACTOR DE MENSAJES (WHATSAPP / EMAIL)
+    function copiarMensajeAgente(nombre, zona, subzona, estado, fechaObjetivo) {
+        let mensaje = "";
+        if (estado === 'visita') {
+            mensaje = `Hola equipo de ${nombre}, soy [Tu Nombre]. Muchas gracias por atenderme hace un momento por teléfono. Tal como comentamos, os confirmo nuestra visita presencial en vuestra oficina de ${subzona} (${zona}) para el próximo ${fechaObjetivo} para presentaros nuestra propuesta de colaboración. ¡Nos vemos pronto!`;
+        } else {
+            mensaje = `Hola equipo de ${nombre} (${subzona}), soy [Tu Nombre]. Hace unos meses conversamos sobre colaborar juntos en la zona de ${zona} y quedamos en retomar el contacto ahora. ¿Tenéis un hueco esta semana para vernos 10 minutos en vuestra oficina? Un saludo.`;
+        }
+
+        navigator.clipboard.writeText(mensaje).then(() => {
+            alert(`🤖 Agente Redactor:\n\nMensaje copiado al portapapeles listo para pegar en WhatsApp o Email:\n\n"${mensaje}"`);
+        });
+    }
+
+    function guardarDB() {
+        localStorage.setItem('inmobiliarias_bizkaia_db', JSON.stringify(registros));
+        renderizar();
+    }
+
+    function inicializarSelectores() {
+        const szSelect = document.getElementById('superzonaSelect');
+        const filtroSz = document.getElementById('filtroSuperzona');
+        const superzonas = Object.keys(ESTRUCTURA_ZONAS);
+
+        szSelect.innerHTML = superzonas.map(sz => `<option value="${sz}">${sz}</option>`).join('');
+        filtroSz.innerHTML = `<option value="TODAS">Todas las Superzonas (${superzonas.length})</option>` +
+            superzonas.map(sz => `<option value="${sz}">${sz}</option>`).join('');
+
+        alCambiarSuperzona();
+        alCambiarFiltroSuperzona();
+    }
+
+    function alCambiarSuperzona() {
+        const sz = document.getElementById('superzonaSelect').value;
+                const zSelect = document.getElementById('zonaSelect');
+        const zonas = Object.keys(ESTRUCTURA_ZONAS[sz] || {});
+        zSelect.innerHTML = zonas.map(z => `<option value="${z}">${z}</option>`).join('');
+        alCambiarZona();
+    }
+
+    function alCambiarZona() {
+        const sz = document.getElementById('superzonaSelect').value;
+        const z = document.getElementById('zonaSelect').value;
+        const subSelect = document.getElementById('subzonaSelect');
+        const subzonas = (ESTRUCTURA_ZONAS[sz] && ESTRUCTURA_ZONAS[sz][z]) || [];
+        subSelect.innerHTML = subzonas.map(sub => `<option value="${sub}">${sub}</option>`).join('');
+    }
+
+    function alCambiarFiltroSuperzona() {
+        const sz = document.getElementById('filtroSuperzona').value;
+        const fZona = document.getElementById('filtroZona');
+        let zonas = [];
+
+        if (sz === 'TODAS') {
+            Object.values(ESTRUCTURA_ZONAS).forEach(grupo => {
+                zonas = zonas.concat(Object.keys(grupo));
+            });
+        } else {
+            zonas = Object.keys(ESTRUCTURA_ZONAS[sz] || {});
+        }
+
+        fZona.innerHTML = `<option value="TODAS">Todas las Zonas (${zonas.length})</option>` +
+            zonas.map(z => `<option value="${z}">${z}</option>`).join('');
+        renderizar();
+    }
+
+    function toggleFechaVisita() {
+        const estado = document.getElementById('estado').value;
+        const grupo = document.getElementById('grupoFechaVisita');
+        const input = document.getElementById('fechaVisita');
+        if (estado === 'visita') {
+            grupo.style.display = 'flex';
+            input.required = true;
+        } else {
+            grupo.style.display = 'none';
+            input.required = false;
+            input.value = '';
+        }
+    }
+    toggleFechaVisita();
+
+    function sumar6Meses(fechaStr) {
+        const fecha = new Date(fechaStr + 'T00:00:00');
+        fecha.setMonth(fecha.getMonth() + 6);
+        return fecha.toISOString().split('T')[0];
+    }
+
+    document.getElementById('prospectForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const estado = document.getElementById('estado').value;
+        const fechaLlamada = document.getElementById('fechaLlamada').value;
+
+        registros.push({
+            id: Date.now(),
+            superzona: document.getElementById('superzonaSelect').value,
+            zona: document.getElementById('zonaSelect').value,
+            subzona: document.getElementById('subzonaSelect').value,
+            nombre: document.getElementById('nombre').value.trim(),
+            contacto: document.getElementById('contacto').value.trim(),
+            fechaLlamada: fechaLlamada,
+            interes: document.getElementById('interes').value,
+            estado: estado,
+            fechaVisita: estado === 'visita' ? document.getElementById('fechaVisita').value : '',
+            fechaReLlamada: estado === 'espera' ? sumar6Meses(fechaLlamada) : '',
+            notas: document.getElementById('notas').value.trim()
+        });
+
+        document.getElementById('notaRapidaAgente').value = '';
+        document.getElementById('agentLog').style.display = 'none';
+        document.getElementById('nombre').value = '';
+        document.getElementById('contacto').value = '';
+        document.getElementById('fechaLlamada').value = hoy;
+        document.getElementById('fechaVisita').value = '';
+        document.getElementById('notas').value = '';
+        toggleFechaVisita();
+        guardarDB();
+    });
+
+    function moverAVisita(id) {
+        const fecha = prompt("Introduce la fecha de la visita presencial (AAAA-MM-DD):", hoy);
+        if (!fecha) return;
+        const item = registros.find(r => r.id === id);
+        if (item) {
+            item.estado = 'visita';
+            item.fechaVisita = fecha;
+            item.fechaReLlamada = '';
+            guardarDB();
+        }
+    }
+
+    function eliminar(id) {
+        if (confirm("¿Seguro que quieres eliminar este registro?")) {
+            registros = registros.filter(r => r.id !== id);
+            guardarDB();
+        }
+    }
+
+    function crearGoogleCalendar(nombre, zona, subzona, contacto, fechaStr) {
+        const fechaLimpia = fechaStr.replace(/-/g, '');
+        const titulo = encodeURIComponent(`Re-llamar Inmobiliaria: ${nombre} (${zona} - ${subzona})`);
+        const detalles = encodeURIComponent(`Seguimiento tras 6 meses en espera. Contacto: ${contacto}`);
+        const url = `https://google.com{titulo}&dates=${fechaLimpia}/${fechaLimpia}&details=${detalles}`;
+        window.open(url, '_blank');
+    }
+
+    function renderizar() {
+        const fSz = document.getElementById('filtroSuperzona').value;
+        const fZ = document.getElementById('filtroZona').value;
+        const busqueda = normalizarTexto(document.getElementById('buscadorTexto').value.trim());
+
+        const filtrados = registros.filter(r => {
+            const okSz = fSz === 'TODAS' || r.superzona === fSz;
+            const okZ = fZ === 'TODAS' || r.zona === fZ;
+            const okTxt = !busqueda || normalizarTexto(r.nombre + " " + r.contacto + " " + r.subzona).includes(busqueda);
+            return okSz && okZ && okTxt;
+        });
+
+        const visitas = filtrados.filter(r => r.estado === 'visita');
+        const espera = filtrados.filter(r => r.estado === 'espera');
+
+        document.getElementById('tituloVisitas').textContent = `🔥 Prioridad: Visitas Presenciales (${visitas.length})`;
+        document.getElementById('tituloEspera').textContent = `⏳ En Espera: Recordatorio a 6 Meses (${espera.length})`;
+
+        const contVisitas = document.getElementById('contenedorVisitas');
+        const contEspera = document.getElementById('contenedorEspera');
+
+        if (visitas.length === 0) {
+            contVisitas.innerHTML = '<div class="empty-msg">No hay visitas programadas en este filtro.</div>';
+        } else {
+            const zonasConVisitas = [...new Set(visitas.map(r => r.zona))].sort();
+            contVisitas.innerHTML = zonasConVisitas.map(zonaItem => {
+                const lista = visitas
+                    .filter(r => r.zona === zonaItem)
+                    .sort((a, b) => a.subzona.localeCompare(b.subzona) || a.fechaVisita.localeCompare(b.fechaVisita));
+                const szNombre = lista[0].superzona;
+
+                const filasHTML = lista.map(r => {
+                    const nEsc = r.nombre.replace(/'/g, "\\'");
+                    const zEsc = r.zona.replace(/'/g, "\\'");
+                    const subEsc = r.subzona.replace(/'/g, "\\'");
+                    return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto}</div><div>${r.interes}</div><div style="color: var(--success); font-weight: 700;">${r.fechaVisita}</div><div>${r.notas || '-'}</div><div class="actions"><button class="btn-sm btn-outline" onclick="copiarMensajeAgente('${nEsc}', '${zEsc}', '${subEsc}', 'visita', '${r.fechaVisita}')" title="Agente Redactor: Copiar mensaje de confirmación">💬 Msg</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
+                }).join('');
+
+                return `<div class="zona-bloque bloque-visita"><div class="zona-header header-visita"><div><span>📍 ${zonaItem}</span> <span class="superzona-tag">${szNombre}</span></div><span>${lista.length} visita(s)</span></div><div class="grid-scroll"><div class="grid-fila grid-head"><div>Subzona</div><div>Inmobiliaria</div><div>Contacto</div><div>Interés</div><div>Fecha Visita</div><div>Notas</div><div>Acciones</div></div>${filasHTML}</div></div>`;
+            }).join('');
+        }
+
+        if (espera.length === 0) {
+            contEspera.innerHTML = '<div class="empty-msg">No hay agencias en espera en este filtro.</div>';
+        } else {
+            const zonasConEspera = [...new Set(espera.map(r => r.zona))].sort();
+            contEspera.innerHTML = zonasConEspera.map(zonaItem => {
+                const lista = espera
+                    .filter(r => r.zona === zonaItem)
+                    .sort((a, b) => a.subzona.localeCompare(b.subzona) || a.fechaReLlamada.localeCompare(b.fechaReLlamada));
+                const szNombre = lista[0].superzona;
+
+                const filasHTML = lista.map(r => {
+                    const vencido = r.fechaReLlamada <= hoy;
+                    const nEsc = r.nombre.replace(/'/g, "\\'");
+                    const zEsc = r.zona.replace(/'/g, "\\'");
+                    const subEsc = r.subzona.replace(/'/g, "\\'");
+                    const cEsc = r.contacto.replace(/'/g, "\\'");
+                    return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto}</div><div>${r.fechaLlamada}</div><div>${r.fechaReLlamada} ${vencido ? '<span class="badge-alert">¡LLAMAR!</span>' : ''}</div><div>${r.notas || '-'}</div><div class="actions"><button class="btn-sm btn-success" onclick="moverAVisita(${r.id})" title="Pasar a visita">✅</button><button class="btn-sm btn-outline" onclick="copiarMensajeAgente('${nEsc}', '${zEsc}', '${subEsc}', 'espera', '${r.fechaReLlamada}')" title="Agente Redactor: Copiar mensaje de seguimiento">💬</button><button class="btn-sm btn-outline" onclick="crearGoogleCalendar('${nEsc}', '${zEsc}', '${subEsc}', '${cEsc}', '${r.fechaReLlamada}')" title="Agendar en Google Calendar">📅</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
+                }).join('');
+
+                return `<div class="zona-bloque bloque-espera"><div class="zona-header header-espera"><div><span>📍 ${zonaItem}</span> <span class="superzona-tag">${szNombre}</span></div><span>${lista.length} en espera</span></div><div class="grid-scroll"><div class="grid-fila grid-head"><div>Subzona</div><div>Inmobiliaria</div><div>Contacto</div><div>Llamada</div><div>Volver a Llamar (6M)</div><div>Notas</div><div>Acciones</div></div>${filasHTML}</div></div>`;
+            }).join('');
+        }
+    }
+
+    function exportarCSV() {
+        if (!registros.length) return alert("No hay datos para exportar.");
+        const cabeceras = ["Superzona", "Zona", "Subzona", "Inmobiliaria", "Contacto", "Fecha Llamada", "Interes", "Estado", "Fecha Visita", "Fecha Re-llamada 6M", "Notas"];
+        const ordenados = [...registros].sort((a, b) =>
+            a.superzona.localeCompare(b.superzona) || a.zona.localeCompare(b.zona) || a.subzona.localeCompare(b.subzona)
+        );
+        const filas = ordenados.map(r => [
+            r.superzona, r.zona, r.subzona, r.nombre, r.contacto, r.fechaLlamada, r.interes,
+            r.estado === 'visita' ? 'Visita Presencial' : 'En Espera',
+            r.fechaVisita, r.fechaReLlamada, `"${(r.notas || '').replace(/"/g, '""')}"`
+        ].join(';'));
+
+        const csvContent = "\uFEFF" + [cabeceras.join(';'), ...filas].join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `crm_bizkaia_agentes_${hoy}.csv`;
+        link.click();
+    }
+
+    inicializarSelectores();
+</script>
+</body>
+</html>
