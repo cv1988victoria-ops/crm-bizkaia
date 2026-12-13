@@ -1,0 +1,15 @@
+{
+  "name": "CRM Bizkaia • Grupo Vargas",
+  "short_name": "CRM Vargas",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b192c",
+  "theme_color": "#0b192c",
+  "icons": [
+    {
+      "src": "Logotipo corporativo Grupo Vargas.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
