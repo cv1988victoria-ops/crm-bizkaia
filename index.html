@@ -178,12 +178,17 @@
         .header-espera .superzona-tag { background: rgba(255,255,255,0.7); color: #92400e; border: none; }
 
         .grid-scroll { overflow-x: auto; }
-        .grid-fila {
+                .grid-fila {
             display: grid;
-            grid-template-columns: 1.1fr 1.3fr 1.2fr 0.7fr 1.1fr 1.4fr 1.4fr;
-            gap: 10px; padding: 12px 15px; border-bottom: 1px solid #e2e8f0;
-            align-items: center; font-size: 0.88rem; min-width: 860px;
+            grid-template-columns: 110px 1.3fr 1.2fr 75px 100px 1.2fr 185px;
+            gap: 10px;
+            padding: 12px 15px;
+            border-bottom: 1px solid #e2e8f0;
+            align-items: center;
+            font-size: 0.88rem;
+            min-width: 920px;
         }
+
         .grid-head { background: #f8fafc; font-weight: 600; color: #475569; font-size: 0.82rem; }
         .empty-msg {
             padding: 18px 20px; color: #475569; font-style: italic; font-size: 0.9rem;
@@ -191,7 +196,7 @@
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
         }
 
-        .actions { display: flex; gap: 4px; flex-wrap: wrap; }
+        .actions { display: flex; gap: 4px; align-items: center; }
         .btn-sm { padding: 5px 8px; font-size: 0.78rem; }
         .btn-success { background: var(--success); color: white; border: none; }
         .btn-danger { background: #fee2e2; color: var(--danger); border: none; }
@@ -704,18 +709,29 @@
         return fecha.toISOString().split('T')[0];
     }
 
-    function copiarMensajeAgente(nombre, zona, subzona, estado, fechaObjetivo) {
+        function copiarMensajeAgente(nombre, zona, subzona, contacto, estado, fechaObjetivo) {
         let mensaje = "";
         if (estado === 'visita') {
-            mensaje = `Hola equipo de ${nombre}, soy [Tu Nombre]. Muchas gracias por atenderme hace un momento por teléfono. Tal como comentamos, os confirmo nuestra visita presencial en vuestra oficina de ${subzona} (${zona}) para el próximo ${fechaObjetivo} para presentaros nuestra propuesta de colaboración. ¡Nos vemos pronto!`;
+            mensaje = `Hola equipo de ${nombre}, somos de Constructora Vargas aquí en Bilbao. Muchas gracias por atendernos hace un momento por teléfono. Tal como comentamos, os confirmamos nuestra visita de cortesía de 10 minutos en vuestra oficina de ${subzona} (${zona}) el próximo ${fechaObjetivo} para enseñaros cómo ayudamos a agencias de la zona a desbloquear y cerrar más ventas en pisos que necesitan reforma. ¡Nos vemos pronto!`;
         } else {
-            mensaje = `Hola equipo de ${nombre} (${subzona}), soy [Tu Nombre]. Hace unos meses conversamos sobre colaborar juntos en la zona de ${zona} y quedamos en retomar el contacto ahora. ¿Tenéis un hueco esta semana para vernos 10 minutos en vuestra oficina? Un saludo.`;
+            mensaje = `Hola equipo de ${nombre} (${subzona}), somos de Constructora Vargas aquí en Bilbao. Hace unos meses conversamos sobre cómo ayudaros a cerrar más ventas en pisos de segunda mano que necesitan reforma con respaldo técnico y presupuesto rápido para vuestros compradores. ¿Os viene bien que pasemos 10 minutos esta semana a saludaros por la oficina? Un saludo.`;
         }
 
-        navigator.clipboard.writeText(mensaje).then(() => {
-            alert(`🤖 Agente Redactor:\n\nMensaje copiado al portapapeles listo para pegar en WhatsApp o Email:\n\n"${mensaje}"`);
-        });
+        navigator.clipboard.writeText(mensaje).catch(() => {});
+
+        let telLimpio = (contacto || '').replace(/\D/g, '');
+        if (telLimpio.length === 9) {
+            telLimpio = '34' + telLimpio;
+        }
+
+        const textoCodificado = encodeURIComponent(mensaje);
+        const urlWhatsApp = telLimpio.length >= 11
+            ? 'https://wa.me/' + telLimpio + '?text=' + textoCodificado
+            : 'https://wa.me/' + '?text=' + textoCodificado;
+
+        window.open(urlWhatsApp, '_blank');
     }
+
 
            async function cargarDesdeNube() {
         const { data, error } = await dbCloud.from('agencias').select('*');
@@ -963,7 +979,8 @@
                     const nEsc = r.nombre.replace(/'/g, "\\'");
                     const zEsc = r.zona.replace(/'/g, "\\'");
                     const subEsc = r.subzona.replace(/'/g, "\\'");
-                    return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto}</div><div>${r.interes}</div><div style="color: var(--success); font-weight: 700;">${r.fechaVisita}</div><div>${r.notas || '-'}</div><div class="actions"><button class="btn-sm btn-outline" onclick="copiarMensajeAgente('${nEsc}', '${zEsc}', '${subEsc}', 'visita', '${r.fechaVisita}')" title="Copiar mensaje">💬 Msg</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
+                    const cEsc = r.contacto.replace(/'/g, "\\'");
+                    return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto}</div><div>${r.interes}</div><div style="color: var(--success); font-weight: 700;">${r.fechaVisita}</div><div>${r.notas || '-'}</div><div class="actions"><button class="btn-sm btn-outline" onclick="copiarMensajeAgente('${nEsc}', '${zEsc}', '${subEsc}', '${cEsc}', 'visita', '${r.fechaVisita}')" title="Copiar mensaje">💬 Msg</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
                 }).join('');
                 const clave = `vis-${zonaItem}`;
                 const clasePlegado = bloquesPlegados[clave] ? 'plegado' : '';
