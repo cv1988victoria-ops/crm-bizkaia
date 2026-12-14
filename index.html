@@ -151,6 +151,21 @@
                 .bloque-pendiente { border: 1px solid #93c5fd; }
         .header-pendiente { background: #dbeafe; color: #1e40af; }
         .zona-header { padding: 11px 16px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+                .zona-header {
+            padding: 11px 16px; font-weight: 700; display: flex;
+            justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+            cursor: pointer; user-select: none; transition: 0.15s;
+        }
+        .zona-header:hover { filter: brightness(0.96); }
+        .header-pendiente .superzona-tag {
+            background: rgba(30, 64, 175, 0.12);
+            color: #1e40af;
+            border: 1px solid rgba(30, 64, 175, 0.3);
+        }
+        .chevron { display: inline-block; margin-right: 8px; transition: transform 0.2s ease; font-size: 0.85rem; }
+        .zona-bloque.plegado .chevron { transform: rotate(-90deg); }
+        .zona-bloque.plegado .grid-scroll { display: none; }
+
         .header-visita { background: var(--navy); color: #ffffff; border-bottom: 1px solid var(--gold); }
         .header-espera { background: #fef3c7; color: #92400e; }
         .superzona-tag { font-size: 0.76rem; font-weight: 600; background: rgba(212, 175, 55, 0.2); color: var(--gold); border: 1px solid rgba(212, 175, 55, 0.5); padding: 2px 8px; border-radius: 4px; }
@@ -871,6 +886,13 @@
         window.open(url, '_blank');
     }
 
+        let bloquesPlegados = {};
+
+    function toggleBloque(claveBloque) {
+        bloquesPlegados[claveBloque] = !bloquesPlegados[claveBloque];
+        renderizar();
+    }
+
     function renderizar() {
         const fSz = document.getElementById('filtroSuperzona').value;
         const fZ = document.getElementById('filtroZona').value;
@@ -905,9 +927,11 @@
                 const filasHTML = lista.map(r => {
                     const soloNum = r.contacto.replace(/[^\d+]/g, '');
                     const btnLlamar = soloNum ? `<a href="tel:${soloNum}" style="text-decoration:none;"><button type="button" class="btn-sm btn-outline" title="Llamar ahora">📞</button></a>` : '';
-return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto} <button type="button" onclick="editarTelefono(${r.id})" title="Editar teléfono" style="background:none; border:none; padding:0 3px; cursor:pointer; font-size:0.85rem;">✏️</button><button type="button" onclick="window.open('https://google.com/search?q=' + encodeURIComponent(r.nombre + ' ' + r.zona + ' telefono'), '_blank')" title="Buscar en Google" style="background:none; border:none; padding:0 3px; cursor:pointer; font-size:0.85rem;">🔍</button></div><div>${r.interes}</div><div>${r.fechaLlamada}</div><div>${r.notas || '-'}</div><div class="actions">${btnLlamar}<button class="btn-sm btn-navy" onclick="clasificarConNotaDesdeCola(${r.id})" title="Clasificar con nota">🤖 Nota</button><button class="btn-sm btn-success" onclick="moverAVisita(${r.id})" title="Acepta Visita">✅</button><button class="btn-sm btn-outline" onclick="moverAEspera(${r.id})" title="Espera 6M">⏳</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
+                    return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto} <button type="button" onclick="editarTelefono(${r.id})" title="Editar teléfono" style="background:none; border:none; padding:0 3px; cursor:pointer; font-size:0.85rem;">✏️</button><button type="button" onclick="window.open('https://google.com/search?q=' + encodeURIComponent(r.nombre + ' ' + r.zona + ' telefono'), '_blank')" title="Buscar en Google" style="background:none; border:none; padding:0 3px; cursor:pointer; font-size:0.85rem;">🔍</button></div><div>${r.interes}</div><div>${r.fechaLlamada}</div><div>${r.notas || '-'}</div><div class="actions">${btnLlamar}<button class="btn-sm btn-navy" onclick="clasificarConNotaDesdeCola(${r.id})" title="Clasificar con nota">🤖 Nota</button><button class="btn-sm btn-success" onclick="moverAVisita(${r.id})" title="Acepta Visita">✅</button><button class="btn-sm btn-outline" onclick="moverAEspera(${r.id})" title="Espera 6M">⏳</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
                 }).join('');
-                return `<div class="zona-bloque bloque-pendiente"><div class="zona-header header-pendiente"><div><span>📋 ${zonaItem}</span> <span class="superzona-tag">${szNombre}</span></div><span>${lista.length} pendiente(s)</span></div><div class="grid-scroll"><div class="grid-fila grid-head"><div>Subzona</div><div>Inmobiliaria</div><div>Contacto</div><div>Interés</div><div>Añadido</div><div>Notas</div><div>Clasificar Llamada</div></div>${filasHTML}</div></div>`;
+                const clave = `pend-${zonaItem}`;
+                const clasePlegado = bloquesPlegados[clave] ? 'plegado' : '';
+                return `<div class="zona-bloque bloque-pendiente ${clasePlegado}"><div class="zona-header header-pendiente" onclick="toggleBloque('${clave}')"><div><span class="chevron">▼</span><span>📋 ${zonaItem}</span> <span class="superzona-tag">${szNombre}</span></div><span>${lista.length} pendiente(s)</span></div><div class="grid-scroll"><div class="grid-fila grid-head"><div>Subzona</div><div>Inmobiliaria</div><div>Contacto</div><div>Interés</div><div>Añadido</div><div>Notas</div><div>Clasificar Llamada</div></div>${filasHTML}</div></div>`;
             }).join('');
         }
 
@@ -924,7 +948,9 @@ return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</sp
                     const subEsc = r.subzona.replace(/'/g, "\\'");
                     return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto}</div><div>${r.interes}</div><div style="color: var(--success); font-weight: 700;">${r.fechaVisita}</div><div>${r.notas || '-'}</div><div class="actions"><button class="btn-sm btn-outline" onclick="copiarMensajeAgente('${nEsc}', '${zEsc}', '${subEsc}', 'visita', '${r.fechaVisita}')" title="Copiar mensaje">💬 Msg</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
                 }).join('');
-                return `<div class="zona-bloque bloque-visita"><div class="zona-header header-visita"><div><span>📍 ${zonaItem}</span> <span class="superzona-tag">${szNombre}</span></div><span>${lista.length} visita(s)</span></div><div class="grid-scroll"><div class="grid-fila grid-head"><div>Subzona</div><div>Inmobiliaria</div><div>Contacto</div><div>Interés</div><div>Fecha Visita</div><div>Notas</div><div>Acciones</div></div>${filasHTML}</div></div>`;
+                const clave = `vis-${zonaItem}`;
+                const clasePlegado = bloquesPlegados[clave] ? 'plegado' : '';
+                return `<div class="zona-bloque bloque-visita ${clasePlegado}"><div class="zona-header header-visita" onclick="toggleBloque('${clave}')"><div><span class="chevron">▼</span><span>📍 ${zonaItem}</span> <span class="superzona-tag">${szNombre}</span></div><span>${lista.length} visita(s)</span></div><div class="grid-scroll"><div class="grid-fila grid-head"><div>Subzona</div><div>Inmobiliaria</div><div>Contacto</div><div>Interés</div><div>Fecha Visita</div><div>Notas</div><div>Acciones</div></div>${filasHTML}</div></div>`;
             }).join('');
         }
 
@@ -943,7 +969,9 @@ return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</sp
                     const cEsc = r.contacto.replace(/'/g, "\\'");
                     return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto}</div><div>${r.fechaLlamada}</div><div>${r.fechaReLlamada} ${vencido ? '<span class="badge-alert">¡LLAMAR!</span>' : ''}</div><div>${r.notas || '-'}</div><div class="actions"><button class="btn-sm btn-success" onclick="moverAVisita(${r.id})" title="Pasar a visita">✅</button><button class="btn-sm btn-outline" onclick="copiarMensajeAgente('${nEsc}', '${zEsc}', '${subEsc}', 'espera', '${r.fechaReLlamada}')" title="Copiar mensaje">💬</button><button class="btn-sm btn-outline" onclick="crearGoogleCalendar('${nEsc}', '${zEsc}', '${subEsc}', '${cEsc}', '${r.fechaReLlamada}')" title="Google Calendar">📅</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
                 }).join('');
-                return `<div class="zona-bloque bloque-espera"><div class="zona-header header-espera"><div><span>📍 ${zonaItem}</span> <span class="superzona-tag">${szNombre}</span></div><span>${lista.length} en espera</span></div><div class="grid-scroll"><div class="grid-fila grid-head"><div>Subzona</div><div>Inmobiliaria</div><div>Contacto</div><div>Llamada</div><div>Volver a Llamar (6M)</div><div>Notas</div><div>Acciones</div></div>${filasHTML}</div></div>`;
+                const clave = `esp-${zonaItem}`;
+                const clasePlegado = bloquesPlegados[clave] ? 'plegado' : '';
+                return `<div class="zona-bloque bloque-espera ${clasePlegado}"><div class="zona-header header-espera" onclick="toggleBloque('${clave}')"><div><span class="chevron">▼</span><span>📍 ${zonaItem}</span> <span class="superzona-tag">${szNombre}</span></div><span>${lista.length} en espera</span></div><div class="grid-scroll"><div class="grid-fila grid-head"><div>Subzona</div><div>Inmobiliaria</div><div>Contacto</div><div>Llamada</div><div>Volver a Llamar (6M)</div><div>Notas</div><div>Acciones</div></div>${filasHTML}</div></div>`;
             }).join('');
         }
     }
