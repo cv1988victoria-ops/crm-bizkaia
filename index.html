@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
             <title>CRM Bizkaia • Grupo Vargas</title>
+                <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
             <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b192c'/%3E%3Cpath d='M12 36L32 18L52 36' stroke='%23d4af37' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Crect x='25' y='34' width='6' height='6' fill='%23d4af37'/%3E%3Crect x='33' y='34' width='6' height='6' fill='%23d4af37'/%3E%3Crect x='25' y='42' width='6' height='6' fill='%23d4af37'/%3E%3Crect x='33' y='42' width='6' height='6' fill='%23d4af37'/%3E%3C/svg%3E">
     <link rel="apple-touch-icon" href="./Logotipo%20corporativo%20Grupo%20Vargas.png?v=2">
@@ -362,10 +363,13 @@
 
     const hoy = new Date().toISOString().split('T')[0];
     document.getElementById('fechaLlamada').value = hoy;
+        const SUPABASE_URL = 'https://' + 'ibnlrsubunljuwbcizgc.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_qYv-NcyHmqzDDy4XtzjBug_9IXPAyia';
+    const dbCloud = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    let registros = JSON.parse(localStorage.getItem('inmobiliarias_bizkaia_db')) || [];
+    let registros = [];
 
-    function normalizarTexto(txt) {
+        function normalizarTexto(txt) {
         return txt.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     }
 
@@ -692,9 +696,19 @@
         });
     }
 
-    function guardarDB() {
-        localStorage.setItem('inmobiliarias_bizkaia_db', JSON.stringify(registros));
+        async function cargarDesdeNube() {
+        const { data, error } = await dbCloud.from('agencias').select('*');
+        if (!error && data) {
+            registros = data;
+            renderizar();
+        }
+    }
+
+    async function guardarDB() {
         renderizar();
+        if (registros.length > 0) {
+            await dbCloud.from('agencias').upsert(registros);
+        }
     }
 
     function inicializarSelectores() {
@@ -822,10 +836,11 @@
         }
     }
 
-    function eliminar(id) {
+    async function eliminar(id) {
         if (confirm("¿Seguro que quieres eliminar este registro?")) {
             registros = registros.filter(r => r.id !== id);
-            guardarDB();
+            renderizar();
+            await dbCloud.from('agencias').delete().eq('id', id);
         }
     }
 
@@ -937,7 +952,7 @@
     }
 
     inicializarSelectores();
-
+    cargarDesdeNube();
     if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js');
     }
