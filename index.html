@@ -449,14 +449,30 @@
         };
     }
 
-        function ejecutarAgenteClasificador() {
+           // Detector inteligente de duplicados (compara por teléfono o nombre normalizado)
+    function yaExisteAgencia(nombreNuevo, telefonoNuevo) {
+        const nomNorm = normalizarTexto(nombreNuevo).trim();
+        const telLimpio = telefonoNuevo.replace(/\D/g, '').slice(-9); // Últimos 9 dígitos
+
+        return registros.some(r => {
+            const nomExistente = normalizarTexto(r.nombre).trim();
+            const telExistente = (r.contacto || '').replace(/\D/g, '').slice(-9);
+
+            const mismoTelefono = telLimpio.length === 9 && telLimpio === telExistente;
+            const mismoNombre = nomNorm.length > 3 && nomNorm === nomExistente;
+
+            return mismoTelefono || mismoNombre;
+        });
+    }
+
+    function ejecutarAgenteClasificador() {
         const rawText = document.getElementById('notaRapidaAgente').value.trim();
         if (!rawText) return alert("Pega el texto copiado de Google Maps o escribe una nota.");
 
         const lineas = rawText.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
         const logDiv = document.getElementById('agentLog');
 
-               // DETECTOR DE PEGADO CRUDO DE GOOGLE MAPS (Estrellas, reseñas o "No hay opiniones")
+        // DETECTOR DE PEGADO CRUDO DE GOOGLE MAPS
         const indicesEstrellas = [];
         lineas.forEach((linea, idx) => {
             if (/^\d[.,]\d/.test(linea) || /\(\d+\)/.test(linea) || /^no hay opiniones/i.test(linea)) {
@@ -467,21 +483,23 @@
         // MODO GOOGLE MAPS (1 o varias fichas copiadas de la lista izquierda de Maps)
         if (indicesEstrellas.length >= 1) {
             let guardadas = 0;
+            let duplicadas = 0;
 
             indicesEstrellas.forEach((idxEstrella, i) => {
-                // El nombre de la agencia siempre está justo 1 línea arriba de las estrellas
                 const nombreAgencia = idxEstrella > 0 ? lineas[idxEstrella - 1] : "Inmobiliaria Maps";
-                
-                // El bloque de esta agencia va desde sus estrellas hasta 1 línea antes de las estrellas de la siguiente
                 const finBloque = (i + 1 < indicesEstrellas.length) ? indicesEstrellas[i + 1] - 1 : lineas.length;
                 const bloqueLineas = lineas.slice(idxEstrella + 1, finBloque);
                 const textoBloque = bloqueLineas.join(" | ");
 
-                // Extraer teléfono del bloque
                 const matchTel = textoBloque.match(/(\+34\s?)?[6789]\d{2}[\s.-]?\d{3}[\s.-]?\d{3}/);
                 const telefono = matchTel ? matchTel[0].trim() : "Sin teléfono";
 
-                               // Extraer dirección limpia (Agencia, Promotora o Asesor inmobiliario)
+                // Comprobar si ya está guardada antes de inscribirla
+                if (yaExisteAgencia(nombreAgencia, telefono)) {
+                    duplicadas++;
+                    return;
+                }
+
                 let direccion = "";
                 for (const l of bloqueLineas) {
                     if (/^(Agencia|Promotora|Asesor|Consultor)\s+inmobiliari[ao]/i.test(l)) {
@@ -489,13 +507,11 @@
                         break;
                     }
                 }
-
                 if (!direccion) {
                     const lineaCalle = bloqueLineas.find(l => /(kalea|calle|avda|avenida|plaza|alameda|gran via|k\.|c\/)/i.test(l) && !l.startsWith('"'));
                     if (lineaCalle) direccion = lineaCalle;
                 }
 
-                // Detectar ubicación en el bloque o usar la seleccionada actualmente en el formulario
                 const analisisUbicacion = analizarTextoAgencia(`${nombreAgencia} ${direccion}`);
 
                 registros.push({
@@ -519,15 +535,23 @@
             guardarDB();
 
             logDiv.style.display = 'block';
-            logDiv.innerHTML = `<strong>🗺️ ¡Agente Google Maps Completado!</strong> Se han limpiado y guardado <b>${guardadas} inmobiliarias</b> en la Cola de Pendientes (en <b>${document.getElementById('zonaSelect').value} - ${document.getElementById('subzonaSelect').value}</b>).`;
+            const textoDuplicadas = duplicadas > 0 ? ` (se omitieron <b>${duplicadas} repetidas</b>)` : '';
+            logDiv.innerHTML = `<strong>🗺️ ¡Agente Google Maps Completado!</strong> Se han guardado <b>${guardadas} nuevas inmobiliarias</b> en <b>${document.getElementById('zonaSelect').value} - ${document.getElementById('subzonaSelect').value}</b>${textoDuplicadas}.`;
             return;
         }
 
         // MODO LÍNEAS LIMPIAS (2 o más líneas escritas a mano)
         if (lineas.length > 1) {
             let guardadas = 0;
+            let duplicadas = 0;
+
             lineas.forEach((linea, index) => {
                 const datos = analizarTextoAgencia(linea);
+                if (yaExisteAgencia(datos.nombre, datos.contacto)) {
+                    duplicadas++;
+                    return;
+                }
+
                 registros.push({
                     id: Date.now() + index,
                     superzona: datos.superzona,
@@ -549,13 +573,18 @@
             guardarDB();
 
             logDiv.style.display = 'block';
-            logDiv.innerHTML = `<strong>🚀 ¡Carga Masiva Completada!</strong> Se han guardado <b>${guardadas} agencias</b> en sus respectivas zonas.`;
+            const textoDuplicadas = duplicadas > 0 ? ` (se omitieron <b>${duplicadas} repetidas</b>)` : '';
+            logDiv.innerHTML = `<strong>🚀 ¡Carga Masiva Completada!</strong> Se han guardado <b>${guardadas} nuevas agencias</b>${textoDuplicadas}.`;
             return;
         }
 
         // MODO INDIVIDUAL (1 sola línea)
         const datos = analizarTextoAgencia(lineas[0]);
         let accionesLog = [];
+
+        if (yaExisteAgencia(datos.nombre, datos.contacto)) {
+            accionesLog.push(`⚠️ AVISO: Esta agencia ya existe en tu base de datos`);
+        }
 
         if (datos.ubicacionEncontrada) {
             document.getElementById('superzonaSelect').value = datos.superzona;
