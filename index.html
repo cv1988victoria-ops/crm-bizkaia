@@ -696,14 +696,24 @@
         });
     }
 
-        async function cargarDesdeNube() {
+           async function cargarDesdeNube() {
         const { data, error } = await dbCloud.from('agencias').select('*');
         if (!error && data) {
-            registros = data;
-            renderizar();
+            if (data.length > 0) {
+                registros = data;
+                renderizar();
+            } else {
+                // Rescate automático desde el guardado local antiguo si la nube aún está vacía
+                const respaldoLocal = JSON.parse(localStorage.getItem('inmobiliarias_bizkaia_db')) || [];
+                if (respaldoLocal.length > 0) {
+                    registros = respaldoLocal;
+                    await guardarDB();
+                    alert(`☁️ ¡Rescate completado! Se han subido tus ${respaldoLocal.length} agencias a la nube automáticamente.`);
+                }
+            }
         }
     }
-
+    
     async function guardarDB() {
         renderizar();
         if (registros.length > 0) {
