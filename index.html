@@ -9,7 +9,6 @@
        <link rel="icon" type="image/png" href="./Logotipo%20corporativo%20Grupo%20Vargas.png?v=4">
     <link rel="apple-touch-icon" href="./Logotipo%20corporativo%20Grupo%20Vargas.png?v=4">
 
-
     <style>
         :root {
             --navy: #0b192c;
@@ -847,6 +846,15 @@
         }
     }
 
+        async function editarTelefono(id) {
+        const item = registros.find(r => r.id === id);
+        if (!item) return;
+        const nuevoTel = prompt(`📞 Introduce el teléfono de "${item.nombre}":`, item.contacto === "Sin teléfono" ? "" : item.contacto);
+        if (nuevoTel === null) return;
+        item.contacto = nuevoTel.trim() || "Sin teléfono";
+        await guardarDB();
+    }
+
     async function eliminar(id) {
         if (confirm("¿Seguro que quieres eliminar este registro?")) {
             registros = registros.filter(r => r.id !== id);
@@ -897,7 +905,7 @@
                 const filasHTML = lista.map(r => {
                     const soloNum = r.contacto.replace(/[^\d+]/g, '');
                     const btnLlamar = soloNum ? `<a href="tel:${soloNum}" style="text-decoration:none;"><button type="button" class="btn-sm btn-outline" title="Llamar ahora">📞</button></a>` : '';
-                    return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto}</div><div>${r.interes}</div><div>${r.fechaLlamada}</div><div>${r.notas || '-'}</div><div class="actions">${btnLlamar}<button class="btn-sm btn-navy" onclick="clasificarConNotaDesdeCola(${r.id})" title="Clasificar escribiendo una frase rápida">🤖 Nota</button><button class="btn-sm btn-success" onclick="moverAVisita(${r.id})" title="Acepta Visita">✅</button><button class="btn-sm btn-outline" onclick="moverAEspera(${r.id})" title="Dejar en Espera 6M">⏳</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
+return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto} <button type="button" onclick="editarTelefono(${r.id})" title="Editar teléfono" style="background:none; border:none; padding:0 3px; cursor:pointer; font-size:0.85rem;">✏️</button><button type="button" onclick="window.open('https://google.com/search?q=' + encodeURIComponent(r.nombre + ' ' + r.zona + ' telefono'), '_blank')" title="Buscar en Google" style="background:none; border:none; padding:0 3px; cursor:pointer; font-size:0.85rem;">🔍</button></div><div>${r.interes}</div><div>${r.fechaLlamada}</div><div>${r.notas || '-'}</div><div class="actions">${btnLlamar}<button class="btn-sm btn-navy" onclick="clasificarConNotaDesdeCola(${r.id})" title="Clasificar con nota">🤖 Nota</button><button class="btn-sm btn-success" onclick="moverAVisita(${r.id})" title="Acepta Visita">✅</button><button class="btn-sm btn-outline" onclick="moverAEspera(${r.id})" title="Espera 6M">⏳</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
                 }).join('');
                 return `<div class="zona-bloque bloque-pendiente"><div class="zona-header header-pendiente"><div><span>📋 ${zonaItem}</span> <span class="superzona-tag">${szNombre}</span></div><span>${lista.length} pendiente(s)</span></div><div class="grid-scroll"><div class="grid-fila grid-head"><div>Subzona</div><div>Inmobiliaria</div><div>Contacto</div><div>Interés</div><div>Añadido</div><div>Notas</div><div>Clasificar Llamada</div></div>${filasHTML}</div></div>`;
             }).join('');
