@@ -139,11 +139,17 @@
             margin-bottom: 22px;
         }
 
-        .section-title {
+               .section-title {
             font-size: 1.15rem; margin: 26px 0 12px; color: #ffffff;
             text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
             display: flex; align-items: center; gap: 8px;
+            cursor: pointer; user-select: none;
         }
+        .section-title:hover { opacity: 0.9; }
+        .section-title .chevron { font-size: 0.85rem; transition: transform 0.2s ease; }
+        .section-title.plegado .chevron { transform: rotate(-90deg); }
+        .seccion-oculta { display: none; }
+
 
         .zona-bloque { background: rgba(255, 255, 255, 0.97); border-radius: 10px; margin-bottom: 18px; overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,0.2); }
         .bloque-visita { border: 1px solid var(--gold); }
@@ -309,13 +315,13 @@
     </div>
 
     <!-- LISTADOS CLASIFICADOS -->
-         <h2 class="section-title" id="tituloPendientes">📞 Cola de Llamadas Pendientes (0)</h2>
+             <h2 class="section-title" id="tituloPendientes" onclick="toggleSeccion('pendientes', this)"><span class="chevron">▼</span> 📞 Cola de Llamadas Pendientes (0)</h2>
     <div id="contenedorPendientes"></div>
 
-    <h2 class="section-title" id="tituloVisitas">🔥 Prioridad: Visitas Presenciales (0)</h2>
+    <h2 class="section-title" id="tituloVisitas" onclick="toggleSeccion('visitas', this)"><span class="chevron">▼</span> 🔥 Prioridad: Visitas Presenciales (0)</h2>
     <div id="contenedorVisitas"></div>
 
-    <h2 class="section-title" id="tituloEspera">⏳ En Espera: Recordatorio a 6 Meses (0)</h2>
+    <h2 class="section-title" id="tituloEspera" onclick="toggleSeccion('espera', this)"><span class="chevron">▼</span> ⏳ En Espera: Recordatorio a 6 Meses (0)</h2>
     <div id="contenedorEspera"></div>
 </div>
 
@@ -893,6 +899,17 @@
         renderizar();
     }
 
+        function toggleSeccion(tipo, tituloEl) {
+        const mapaContenedores = {
+            pendientes: 'contenedorPendientes',
+            visitas: 'contenedorVisitas',
+            espera: 'contenedorEspera'
+        };
+        const cont = document.getElementById(mapaContenedores[tipo]);
+        tituloEl.classList.toggle('plegado');
+        cont.classList.toggle('seccion-oculta');
+    }
+
     function renderizar() {
         const fSz = document.getElementById('filtroSuperzona').value;
         const fZ = document.getElementById('filtroZona').value;
@@ -909,9 +926,9 @@
         const visitas = filtrados.filter(r => r.estado === 'visita');
         const espera = filtrados.filter(r => r.estado === 'espera');
 
-        document.getElementById('tituloPendientes').textContent = `📞 Cola de Llamadas Pendientes (${pendientes.length})`;
-        document.getElementById('tituloVisitas').textContent = `🔥 Prioridad: Visitas Presenciales (${visitas.length})`;
-        document.getElementById('tituloEspera').textContent = `⏳ En Espera: Recordatorio a 6 Meses (${espera.length})`;
+                document.getElementById('tituloPendientes').innerHTML = `<span class="chevron">▼</span> 📞 Cola de Llamadas Pendientes (${pendientes.length})`;
+        document.getElementById('tituloVisitas').innerHTML = `<span class="chevron">▼</span> 🔥 Prioridad: Visitas Presenciales (${visitas.length})`;
+        document.getElementById('tituloEspera').innerHTML = `<span class="chevron">▼</span> ⏳ En Espera: Recordatorio a 6 Meses (${espera.length})`;
 
         const contPendientes = document.getElementById('contenedorPendientes');
         const contVisitas = document.getElementById('contenedorVisitas');
