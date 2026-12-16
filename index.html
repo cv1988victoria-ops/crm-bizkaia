@@ -324,14 +324,15 @@
     </div>
 
     <!-- LISTADOS CLASIFICADOS -->
-             <h2 class="section-title" id="tituloPendientes" onclick="toggleSeccion('pendientes', this)"><span class="chevron">▼</span> 📞 Cola de Llamadas Pendientes (0)</h2>
-    <div id="contenedorPendientes"></div>
+              <h2 class="section-title plegado" id="tituloPendientes" onclick="toggleSeccion('pendientes', this)"><span class="chevron">▼</span> 📞 Cola de Llamadas Pendientes (0)</h2>
+    <div id="contenedorPendientes" class="seccion-oculta"></div>
 
-    <h2 class="section-title" id="tituloVisitas" onclick="toggleSeccion('visitas', this)"><span class="chevron">▼</span> 🔥 Prioridad: Visitas Presenciales (0)</h2>
-    <div id="contenedorVisitas"></div>
+    <h2 class="section-title plegado" id="tituloVisitas" onclick="toggleSeccion('visitas', this)"><span class="chevron">▼</span> 🔥 Prioridad: Visitas Presenciales (0)</h2>
+    <div id="contenedorVisitas" class="seccion-oculta"></div>
 
-    <h2 class="section-title" id="tituloEspera" onclick="toggleSeccion('espera', this)"><span class="chevron">▼</span> ⏳ En Espera: Recordatorio a 6 Meses (0)</h2>
-    <div id="contenedorEspera"></div>
+    <h2 class="section-title plegado" id="tituloEspera" onclick="toggleSeccion('espera', this)"><span class="chevron">▼</span> ⏳ En Espera: Recordatorio a 6 Meses (0)</h2>
+    <div id="contenedorEspera" class="seccion-oculta"></div>
+
 </div>
 
 <script>
@@ -402,7 +403,7 @@
 
     async function cambiarPlataforma(nuevaTabla) {
         tablaActiva = nuevaTabla;
-        bloquesPlegados = {};
+        bloquesDesplegados = {};
 
         const btnInmo = document.getElementById('btnModoInmo');
         const btnAuto = document.getElementById('btnModoAuto');
@@ -921,10 +922,10 @@
         window.open(url, '_blank');
     }
 
-        let bloquesPlegados = {};
+           let bloquesDesplegados = {};
 
     function toggleBloque(claveBloque) {
-        bloquesPlegados[claveBloque] = !bloquesPlegados[claveBloque];
+        bloquesDesplegados[claveBloque] = !bloquesDesplegados[claveBloque];
         renderizar();
     }
 
@@ -976,7 +977,7 @@
                     return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto} <button type="button" onclick="editarTelefono(${r.id})" title="Editar teléfono" style="background:none; border:none; padding:0 3px; cursor:pointer; font-size:0.85rem;">✏️</button><button type="button" onclick="window.open('https://google.com/search?q=' + encodeURIComponent(r.nombre + ' ' + r.zona + ' telefono'), '_blank')" title="Buscar en Google" style="background:none; border:none; padding:0 3px; cursor:pointer; font-size:0.85rem;">🔍</button></div><div>${r.interes}</div><div>${r.fechaLlamada}</div><div>${r.notas || '-'}</div><div class="actions">${btnLlamar}<button class="btn-sm btn-navy" onclick="clasificarConNotaDesdeCola(${r.id})" title="Clasificar con nota">🤖 Nota</button><button class="btn-sm btn-success" onclick="moverAVisita(${r.id})" title="Acepta Visita">✅</button><button class="btn-sm btn-outline" onclick="moverAEspera(${r.id})" title="Espera 6M">⏳</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
                 }).join('');
                 const clave = `pend-${zonaItem}`;
-                const clasePlegado = bloquesPlegados[clave] ? 'plegado' : '';
+                const clasePlegado = bloquesDesplegados[clave] ? '' : 'plegado';
                 return `<div class="zona-bloque bloque-pendiente ${clasePlegado}"><div class="zona-header header-pendiente" onclick="toggleBloque('${clave}')"><div><span class="chevron">▼</span><span>📋 ${zonaItem}</span> <span class="superzona-tag">${szNombre}</span></div><span>${lista.length} pendiente(s)</span></div><div class="grid-scroll"><div class="grid-fila grid-head"><div>Subzona</div><div>Inmobiliaria</div><div>Contacto</div><div>Interés</div><div>Añadido</div><div>Notas</div><div>Clasificar Llamada</div></div>${filasHTML}</div></div>`;
             }).join('');
         }
@@ -996,7 +997,7 @@
                     return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto}</div><div>${r.interes}</div><div style="color: var(--success); font-weight: 700;">${r.fechaVisita}</div><div>${r.notas || '-'}</div><div class="actions"><button class="btn-sm btn-outline" onclick="copiarMensajeAgente('${nEsc}', '${zEsc}', '${subEsc}', '${cEsc}', 'visita', '${r.fechaVisita}')" title="Copiar mensaje">💬 Msg</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
                 }).join('');
                 const clave = `vis-${zonaItem}`;
-                const clasePlegado = bloquesPlegados[clave] ? 'plegado' : '';
+               const clasePlegado = bloquesDesplegados[clave] ? '' : 'plegado';
                 return `<div class="zona-bloque bloque-visita ${clasePlegado}"><div class="zona-header header-visita" onclick="toggleBloque('${clave}')"><div><span class="chevron">▼</span><span>📍 ${zonaItem}</span> <span class="superzona-tag">${szNombre}</span></div><span>${lista.length} visita(s)</span></div><div class="grid-scroll"><div class="grid-fila grid-head"><div>Subzona</div><div>Inmobiliaria</div><div>Contacto</div><div>Interés</div><div>Fecha Visita</div><div>Notas</div><div>Acciones</div></div>${filasHTML}</div></div>`;
             }).join('');
         }
@@ -1017,7 +1018,7 @@
                     return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto}</div><div>${r.fechaLlamada}</div><div>${r.fechaReLlamada} ${vencido ? '<span class="badge-alert">¡LLAMAR!</span>' : ''}</div><div>${r.notas || '-'}</div><div class="actions"><button class="btn-sm btn-success" onclick="moverAVisita(${r.id})" title="Pasar a visita">✅</button><button class="btn-sm btn-outline" onclick="copiarMensajeAgente('${nEsc}', '${zEsc}', '${subEsc}', 'espera', '${r.fechaReLlamada}')" title="Copiar mensaje">💬</button><button class="btn-sm btn-outline" onclick="crearGoogleCalendar('${nEsc}', '${zEsc}', '${subEsc}', '${cEsc}', '${r.fechaReLlamada}')" title="Google Calendar">📅</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
                 }).join('');
                 const clave = `esp-${zonaItem}`;
-                const clasePlegado = bloquesPlegados[clave] ? 'plegado' : '';
+                const clasePlegado = bloquesDesplegados[clave] ? '' : 'plegado';
                 return `<div class="zona-bloque bloque-espera ${clasePlegado}"><div class="zona-header header-espera" onclick="toggleBloque('${clave}')"><div><span class="chevron">▼</span><span>📍 ${zonaItem}</span> <span class="superzona-tag">${szNombre}</span></div><span>${lista.length} en espera</span></div><div class="grid-scroll"><div class="grid-fila grid-head"><div>Subzona</div><div>Inmobiliaria</div><div>Contacto</div><div>Llamada</div><div>Volver a Llamar (6M)</div><div>Notas</div><div>Acciones</div></div>${filasHTML}</div></div>`;
             }).join('');
         }
