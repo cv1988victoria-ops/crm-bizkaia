@@ -318,6 +318,17 @@
             <option value="TODAS">Todas las Superzonas (6)</option>
         </select>
         <select id="filtroZona" onchange="renderizar()">
+                    <select id="filtroGremio" onchange="renderizar()" style="display: none;">
+            <option value="TODOS">Todos los Gremios</option>
+            <option value="Albañil">🧱 Albañiles</option>
+            <option value="Pintor">🎨 Pintores</option>
+            <option value="Pladurista">📐 Pladuristas</option>
+            <option value="Eléctrico">⚡ Eléctricos</option>
+            <option value="Fontanero">🚰 Fontaneros</option>
+            <option value="Carpintero">🪚 Carpinteros</option>
+            <option value="Otros">🔧 Otros Gremios</option>
+        </select>
+
             <option value="TODAS">Todas las Zonas (33)</option>
         </select>
         <input type="text" id="buscadorTexto" onkeyup="renderizar()" placeholder="🔎 Buscar agencia o teléfono..." style="margin-left: auto; min-width: 220px;">
@@ -408,12 +419,15 @@
         const btnInmo = document.getElementById('btnModoInmo');
         const btnAuto = document.getElementById('btnModoAuto');
 
+                const filtroGremioEl = document.getElementById('filtroGremio');
         if (tablaActiva === 'agencias') {
             btnInmo.style.background = '#d4af37'; btnInmo.style.color = '#0b192c';
             btnAuto.style.background = 'transparent'; btnAuto.style.color = '#ffffff';
+            if (filtroGremioEl) { filtroGremioEl.style.display = 'none'; filtroGremioEl.value = 'TODOS'; }
         } else {
             btnAuto.style.background = '#d4af37'; btnAuto.style.color = '#0b192c';
             btnInmo.style.background = 'transparent'; btnInmo.style.color = '#ffffff';
+            if (filtroGremioEl) filtroGremioEl.style.display = 'inline-block';
         }
 
         await cargarDesdeNube();
@@ -519,6 +533,24 @@
         });
     }
 
+        function detectarGremioYExclusiones(textoCompleto) {
+        const t = normalizarTexto(textoCompleto);
+
+        // Excluir arquitectos, interioristas, asociaciones o tiendas
+        if (/(arquitect|interioris|disenador|decoracion|asociacion|colegio oficial|almacen|suministros)/.test(t)) {
+            return { excluir: true, gremio: "" };
+        }
+
+        if (/(pladur|tabiqueria|falso techo|aislamiento|escayol)/.test(t)) return { excluir: false, gremio: "Pladurista" };
+        if (/(albanil|reforma|construc|solado|alicatado|paleteria)/.test(t)) return { excluir: false, gremio: "Albañil" };
+        if (/(pintor|pintura|fachada|papel pintado)/.test(t)) return { excluir: false, gremio: "Pintor" };
+        if (/(electric|iluminacion|boletin|cuadro electrico|telecomunicacion)/.test(t)) return { excluir: false, gremio: "Eléctrico" };
+        if (/(fontaner|calefac|caldera|termo|tuber|desatasco|saneamiento)/.test(t)) return { excluir: false, gremio: "Fontanero" };
+        if (/(carpinter|ebanist|puerta|suelo laminado|tarima|parquet|armario|cocina|ventana)/.test(t)) return { excluir: false, gremio: "Carpintero" };
+
+        return { excluir: false, gremio: "Otros" };
+    }
+
     function ejecutarAgenteClasificador() {
         const rawText = document.getElementById('notaRapidaAgente').value.trim();
         if (!rawText) return alert("Pega el texto copiado de Google Maps o escribe una nota.");
@@ -554,6 +586,16 @@
                     return;
                 }
 
+                                let etiquetaGremio = "";
+                if (tablaActiva === 'autonomos') {
+                    const clasif = detectarGremioYExclusiones(`${nombreAgencia} ${textoBloque}`);
+                    if (clasif.excluir) {
+                        duplicadas++;
+                        return;
+                    }
+                    etiquetaGremio = `[${clasif.gremio}] `;
+                }
+
                 let direccion = "";
                 for (const l of bloqueLineas) {
                     if (/^(Agencia|Promotora|Asesor|Consultor)\s+inmobiliari[ao]/i.test(l)) {
@@ -566,6 +608,7 @@
                     if (lineaCalle) direccion = lineaCalle;
                 }
 
+                
                 const analisisUbicacion = analizarTextoAgencia(`${nombreAgencia} ${direccion}`);
 
                 registros.push({
@@ -580,7 +623,7 @@
                     estado: "pendiente",
                     fechaVisita: "",
                     fechaReLlamada: "",
-                    notas: direccion || "Importado desde Google Maps"
+                    notas: etiquetaGremio + (direccion || "Importado desde Google Maps")
                 });
                 guardadas++;
             });
@@ -949,7 +992,9 @@
             const okSz = fSz === 'TODAS' || r.superzona === fSz;
             const okZ = fZ === 'TODAS' || r.zona === fZ;
             const okTxt = !busqueda || normalizarTexto(r.nombre + " " + r.contacto + " " + r.subzona).includes(busqueda);
-            return okSz && okZ && okTxt;
+                        const fGremio = document.getElementById('filtroGremio') ? document.getElementById('filtroGremio').value : 'TODOS';
+            const okGremio = tablaActiva !== 'autonomos' || fGremio === 'TODOS' || (r.notas || '').includes(`[${fGremio}]`);
+            return okSz && okZ && okTxt && okGremio;
         });
 
         const pendientes = filtrados.filter(r => r.estado === 'pendiente');
