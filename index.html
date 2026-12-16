@@ -312,13 +312,15 @@
     </div>
 
     <!-- FILTROS -->
-    <div class="filters">
+        <div class="filters">
         <strong>🔍 Filtrar vista:</strong>
         <select id="filtroSuperzona" onchange="alCambiarFiltroSuperzona()">
             <option value="TODAS">Todas las Superzonas (6)</option>
         </select>
         <select id="filtroZona" onchange="renderizar()">
-                    <select id="filtroGremio" onchange="renderizar()" style="display: none;">
+            <option value="TODAS">Todas las Zonas (33)</option>
+        </select>
+        <select id="filtroGremio" onchange="renderizar()" style="display: none;">
             <option value="TODOS">Todos los Gremios</option>
             <option value="Albañil">🧱 Albañiles</option>
             <option value="Pintor">🎨 Pintores</option>
@@ -327,9 +329,6 @@
             <option value="Fontanero">🚰 Fontaneros</option>
             <option value="Carpintero">🪚 Carpinteros</option>
             <option value="Otros">🔧 Otros Gremios</option>
-        </select>
-
-            <option value="TODAS">Todas las Zonas (33)</option>
         </select>
         <input type="text" id="buscadorTexto" onkeyup="renderizar()" placeholder="🔎 Buscar agencia o teléfono..." style="margin-left: auto; min-width: 220px;">
     </div>
