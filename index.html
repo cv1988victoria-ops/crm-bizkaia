@@ -227,6 +227,10 @@
                 <small>Sistema Inteligente de Clasificación y Seguimiento Comercial</small>
             </div>
         </div>
+        <div style="display: flex; gap: 6px; background: rgba(255,255,255,0.12); padding: 5px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2);">
+            <button type="button" id="btnModoInmo" onclick="cambiarPlataforma('agencias')" style="background: #d4af37; color: #0b192c; border: none; padding: 8px 14px; border-radius: 6px; font-weight: 800; cursor: pointer;">🏢 Inmobiliarias</button>
+            <button type="button" id="btnModoAuto" onclick="cambiarPlataforma('autonomos')" style="background: transparent; color: #ffffff; border: none; padding: 8px 14px; border-radius: 6px; font-weight: 700; cursor: pointer;">👷 Autónomos</button>
+        </div>
 
         <button class="btn-export" onclick="exportarCSV()">📥 Exportar a Excel (CSV)</button>
     </div>
@@ -393,7 +397,26 @@
     const SUPABASE_KEY = 'sb_publishable_qYv-NcyHmqzDDy4XtzjBug_9IXPAyia';
     const dbCloud = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+       let tablaActiva = 'agencias';
     let registros = [];
+
+    async function cambiarPlataforma(nuevaTabla) {
+        tablaActiva = nuevaTabla;
+        bloquesPlegados = {};
+
+        const btnInmo = document.getElementById('btnModoInmo');
+        const btnAuto = document.getElementById('btnModoAuto');
+
+        if (tablaActiva === 'agencias') {
+            btnInmo.style.background = '#d4af37'; btnInmo.style.color = '#0b192c';
+            btnAuto.style.background = 'transparent'; btnAuto.style.color = '#ffffff';
+        } else {
+            btnAuto.style.background = '#d4af37'; btnAuto.style.color = '#0b192c';
+            btnInmo.style.background = 'transparent'; btnInmo.style.color = '#ffffff';
+        }
+
+        await cargarDesdeNube();
+    }
 
         function normalizarTexto(txt) {
         return txt.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -733,28 +756,18 @@
     }
 
 
-           async function cargarDesdeNube() {
-        const { data, error } = await dbCloud.from('agencias').select('*');
+              async function cargarDesdeNube() {
+        const { data, error } = await dbCloud.from(tablaActiva).select('*');
         if (!error && data) {
-            if (data.length > 0) {
-                registros = data;
-                renderizar();
-            } else {
-                // Rescate automático desde el guardado local antiguo si la nube aún está vacía
-                const respaldoLocal = JSON.parse(localStorage.getItem('inmobiliarias_bizkaia_db')) || [];
-                if (respaldoLocal.length > 0) {
-                    registros = respaldoLocal;
-                    await guardarDB();
-                    alert(`☁️ ¡Rescate completado! Se han subido tus ${respaldoLocal.length} agencias a la nube automáticamente.`);
-                }
-            }
+            registros = data;
+            renderizar();
         }
     }
     
     async function guardarDB() {
         renderizar();
         if (registros.length > 0) {
-            await dbCloud.from('agencias').upsert(registros);
+            await dbCloud.from(tablaActiva).upsert(registros);
         }
     }
 
@@ -896,7 +909,7 @@
         if (confirm("¿Seguro que quieres eliminar este registro?")) {
             registros = registros.filter(r => r.id !== id);
             renderizar();
-            await dbCloud.from('agencias').delete().eq('id', id);
+            await dbCloud.from(tablaActiva).delete().eq('id', id);
         }
     }
 
@@ -904,7 +917,7 @@
         const fechaLimpia = fechaStr.replace(/-/g, '');
         const titulo = encodeURIComponent(`Re-llamar Inmobiliaria: ${nombre} (${zona} - ${subzona})`);
         const detalles = encodeURIComponent(`Seguimiento tras 6 meses en espera. Contacto: ${contacto}`);
-        const url = `https://google.com{titulo}&dates=${fechaLimpia}/${fechaLimpia}&details=${detalles}`;
+                const url = 'https://google.com' + '/calendar/render?action=TEMPLATE&text=' + titulo + '&dates=' + fechaLimpia + '/' + fechaLimpia + '&details=' + detalles;
         window.open(url, '_blank');
     }
 
