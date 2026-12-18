@@ -806,9 +806,9 @@
         if (telLimpio.length === 9) telLimpio = '34' + telLimpio;
 
         const textoCodificado = encodeURIComponent(mensaje);
-        const urlWhatsApp = telLimpio.length >= 11
-            ? 'https://wa.me' + telLimpio + '?text=' + textoCodificado
-            : 'https://wa.me' + textoCodificado;
+                const urlWhatsApp = telLimpio.length >= 11
+            ? 'https://wa.me' + '/' + telLimpio + '?text=' + textoCodificado
+            : 'https://wa.me' + '/?text=' + textoCodificado;
 
         window.open(urlWhatsApp, '_blank');
     }
