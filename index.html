@@ -1016,6 +1016,19 @@
         renderizar();
     }
 
+    function toggleSeccion(tipo, tituloEl) {
+        const mapaContenedores = {
+            pendientes: 'contenedorPendientes',
+            whatsapp: 'contenedorWhatsapp',
+            correo: 'contenedorCorreo',
+            visitas: 'contenedorVisitas',
+            espera: 'contenedorEspera'
+        };
+        const cont = document.getElementById(mapaContenedores[tipo]);
+        tituloEl.classList.toggle('plegado');
+        cont.classList.toggle('seccion-oculta');
+    }
+
            function renderizar() {
         const fSz = document.getElementById('filtroSuperzona').value;
         const fZ = document.getElementById('filtroZona').value;
