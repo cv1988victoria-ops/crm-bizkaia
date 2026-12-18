@@ -334,13 +334,19 @@
     </div>
 
     <!-- LISTADOS CLASIFICADOS -->
-              <h2 class="section-title plegado" id="tituloPendientes" onclick="toggleSeccion('pendientes', this)"><span class="chevron">▼</span> 📞 Cola de Llamadas Pendientes (0)</h2>
+                 <h2 class="section-title plegado" id="tituloPendientes" onclick="toggleSeccion('pendientes', this)"><span class="chevron">▼</span> 1. 📞 Cola de Llamadas Pendientes (0)</h2>
     <div id="contenedorPendientes" class="seccion-oculta"></div>
 
-    <h2 class="section-title plegado" id="tituloVisitas" onclick="toggleSeccion('visitas', this)"><span class="chevron">▼</span> 🔥 Prioridad: Visitas Presenciales (0)</h2>
+    <h2 class="section-title plegado" id="tituloWhatsapp" onclick="toggleSeccion('whatsapp', this)"><span class="chevron">▼</span> 2. 💬 Seguimiento por WhatsApp (0)</h2>
+    <div id="contenedorWhatsapp" class="seccion-oculta"></div>
+
+    <h2 class="section-title plegado" id="tituloCorreo" onclick="toggleSeccion('correo', this)"><span class="chevron">▼</span> 3. 📧 Seguimiento por Correo (a 8 días) (0)</h2>
+    <div id="contenedorCorreo" class="seccion-oculta"></div>
+
+    <h2 class="section-title plegado" id="tituloVisitas" onclick="toggleSeccion('visitas', this)"><span class="chevron">▼</span> 4. 🔥 Visitas Presenciales (0)</h2>
     <div id="contenedorVisitas" class="seccion-oculta"></div>
 
-    <h2 class="section-title plegado" id="tituloEspera" onclick="toggleSeccion('espera', this)"><span class="chevron">▼</span> ⏳ En Espera: Recordatorio a 6 Meses (0)</h2>
+    <h2 class="section-title plegado" id="tituloEspera" onclick="toggleSeccion('espera', this)"><span class="chevron">▼</span> 5. ⏳ En Espera: Repetir en 6 Meses (0)</h2>
     <div id="contenedorEspera" class="seccion-oculta"></div>
 
 </div>
@@ -939,6 +945,45 @@
         }
     }
 
+        async function moverAWhatsapp(id) {
+        const item = registros.find(r => r.id === id);
+        if (!item) return;
+        item.estado = 'whatsapp';
+        item.fechaLlamada = hoy;
+        await guardarDB();
+    }
+
+    async function moverACorreo(id) {
+        const item = registros.find(r => r.id === id);
+        if (!item) return;
+        const d = new Date();
+        d.setDate(d.getDate() + 8);
+        item.estado = 'correo';
+        item.fechaReLlamada = d.toISOString().split('T')[0];
+        await guardarDB();
+    }
+
+    async function volverAPendiente(id) {
+        const item = registros.find(r => r.id === id);
+        if (!item) return;
+        item.estado = 'pendiente';
+        item.fechaLlamada = hoy;
+        await guardarDB();
+    }
+
+    function abrirCorreoAgente(nombre, zona, subzona) {
+        const asunto = tablaActiva === 'autonomos'
+            ? `Colaboración en reformas y obras en ${zona} - Constructora Vargas`
+            : `Colaboración para desbloquear ventas con reforma en ${subzona} (${zona}) - Constructora Vargas`;
+
+        const cuerpo = tablaActiva === 'autonomos'
+            ? `Hola ${nombre},\n\nSomos de Constructora Vargas aquí en Bilbao. Intentamos contactar contigo por teléfono y WhatsApp porque estamos ampliando nuestra red de profesionales y gremios colaboradores para nuestras reformas en ${zona}.\n\nSi tienes disponibilidad para valorar proyectos juntos, respóndenos a este correo o déjanos un teléfono directo para saludarte.\n\nUn saludo,\nDirección - Constructora Vargas`
+            : `Hola equipo de ${nombre},\n\nSomos de Constructora Vargas aquí en Bilbao. Intentamos saludaros por teléfono y WhatsApp para presentaros cómo ayudamos a agencias inmobiliarias de ${subzona} (${zona}) a cerrar más operaciones en pisos de segunda mano que necesitan reforma, aportando presupuesto rápido y respaldo técnico a vuestros compradores.\n\nNos encantaría pasar 10 minutos por vuestra oficina esta semana para dejaros nuestro dossier. ¿Qué día os vendría mejor?\n\nUn saludo,\nDirección - Constructora Vargas`;
+
+        navigator.clipboard.writeText(cuerpo).catch(() => {});
+        window.location.href = `mailto:?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
+    }
+
         async function editarTelefono(id) {
         const item = registros.find(r => r.id === id);
         if (!item) return;
@@ -971,43 +1016,39 @@
         renderizar();
     }
 
-        function toggleSeccion(tipo, tituloEl) {
-        const mapaContenedores = {
-            pendientes: 'contenedorPendientes',
-            visitas: 'contenedorVisitas',
-            espera: 'contenedorEspera'
-        };
-        const cont = document.getElementById(mapaContenedores[tipo]);
-        tituloEl.classList.toggle('plegado');
-        cont.classList.toggle('seccion-oculta');
-    }
-
-    function renderizar() {
+           function renderizar() {
         const fSz = document.getElementById('filtroSuperzona').value;
         const fZ = document.getElementById('filtroZona').value;
+        const fGremio = document.getElementById('filtroGremio') ? document.getElementById('filtroGremio').value : 'TODOS';
         const busqueda = normalizarTexto(document.getElementById('buscadorTexto').value.trim());
 
         const filtrados = registros.filter(r => {
             const okSz = fSz === 'TODAS' || r.superzona === fSz;
             const okZ = fZ === 'TODAS' || r.zona === fZ;
             const okTxt = !busqueda || normalizarTexto(r.nombre + " " + r.contacto + " " + r.subzona).includes(busqueda);
-                        const fGremio = document.getElementById('filtroGremio') ? document.getElementById('filtroGremio').value : 'TODOS';
             const okGremio = tablaActiva !== 'autonomos' || fGremio === 'TODOS' || (r.notas || '').includes(`[${fGremio}]`);
             return okSz && okZ && okTxt && okGremio;
         });
 
         const pendientes = filtrados.filter(r => r.estado === 'pendiente');
+        const whatsapps = filtrados.filter(r => r.estado === 'whatsapp');
+        const correos = filtrados.filter(r => r.estado === 'correo');
         const visitas = filtrados.filter(r => r.estado === 'visita');
         const espera = filtrados.filter(r => r.estado === 'espera');
 
-                document.getElementById('tituloPendientes').innerHTML = `<span class="chevron">▼</span> 📞 Cola de Llamadas Pendientes (${pendientes.length})`;
-        document.getElementById('tituloVisitas').innerHTML = `<span class="chevron">▼</span> 🔥 Prioridad: Visitas Presenciales (${visitas.length})`;
-        document.getElementById('tituloEspera').innerHTML = `<span class="chevron">▼</span> ⏳ En Espera: Recordatorio a 6 Meses (${espera.length})`;
+        document.getElementById('tituloPendientes').innerHTML = `<span class="chevron">▼</span> 1. 📞 Cola de Llamadas Pendientes (${pendientes.length})`;
+        document.getElementById('tituloWhatsapp').innerHTML = `<span class="chevron">▼</span> 2. 💬 Seguimiento por WhatsApp (${whatsapps.length})`;
+        document.getElementById('tituloCorreo').innerHTML = `<span class="chevron">▼</span> 3. 📧 Seguimiento por Correo (a 8 días) (${correos.length})`;
+        document.getElementById('tituloVisitas').innerHTML = `<span class="chevron">▼</span> 4. 🔥 Visitas Presenciales (${visitas.length})`;
+        document.getElementById('tituloEspera').innerHTML = `<span class="chevron">▼</span> 5. ⏳ En Espera: Repetir en 6 Meses (${espera.length})`;
 
         const contPendientes = document.getElementById('contenedorPendientes');
+        const contWhatsapp = document.getElementById('contenedorWhatsapp');
+        const contCorreo = document.getElementById('contenedorCorreo');
         const contVisitas = document.getElementById('contenedorVisitas');
         const contEspera = document.getElementById('contenedorEspera');
 
+        // 1. PENDIENTES DE LLAMADA
         if (pendientes.length === 0) {
             contPendientes.innerHTML = '<div class="empty-msg">No tienes llamadas pendientes en este filtro. ¡Buen trabajo!</div>';
         } else {
@@ -1018,16 +1059,59 @@
                 const filasHTML = lista.map(r => {
                     const soloNum = r.contacto.replace(/[^\d+]/g, '');
                     const btnLlamar = soloNum ? `<a href="tel:${soloNum}" style="text-decoration:none;"><button type="button" class="btn-sm btn-outline" title="Llamar ahora">📞</button></a>` : '';
-                    return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto} <button type="button" onclick="editarTelefono(${r.id})" title="Editar teléfono" style="background:none; border:none; padding:0 3px; cursor:pointer; font-size:0.85rem;">✏️</button><button type="button" onclick="window.open('https://google.com/search?q=' + encodeURIComponent(r.nombre + ' ' + r.zona + ' telefono'), '_blank')" title="Buscar en Google" style="background:none; border:none; padding:0 3px; cursor:pointer; font-size:0.85rem;">🔍</button></div><div>${r.interes}</div><div>${r.fechaLlamada}</div><div>${r.notas || '-'}</div><div class="actions">${btnLlamar}<button class="btn-sm btn-navy" onclick="clasificarConNotaDesdeCola(${r.id})" title="Clasificar con nota">🤖 Nota</button><button class="btn-sm btn-success" onclick="moverAVisita(${r.id})" title="Acepta Visita">✅</button><button class="btn-sm btn-outline" onclick="moverAEspera(${r.id})" title="Espera 6M">⏳</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
+                    return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto} <button type="button" onclick="editarTelefono(${r.id})" title="Editar teléfono" style="background:none; border:none; padding:0 3px; cursor:pointer; font-size:0.85rem;">✏️</button><button type="button" onclick="window.open('https://google.com' + '/search?q=' + encodeURIComponent(r.nombre + ' ' + r.zona + ' telefono'), '_blank')" title="Buscar en Google" style="background:none; border:none; padding:0 3px; cursor:pointer; font-size:0.85rem;">🔍</button></div><div>${r.interes}</div><div>${r.fechaLlamada}</div><div>${r.notas || '-'}</div><div class="actions">${btnLlamar}<button class="btn-sm btn-navy" onclick="clasificarConNotaDesdeCola(${r.id})" title="Clasificar con nota">🤖</button><button class="btn-sm btn-outline" onclick="moverAWhatsapp(${r.id})" title="No contesta → Pasar a WhatsApp">💬</button><button class="btn-sm btn-success" onclick="moverAVisita(${r.id})" title="Acepta Visita">✅</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
                 }).join('');
                 const clave = `pend-${zonaItem}`;
                 const clasePlegado = bloquesDesplegados[clave] ? '' : 'plegado';
-                return `<div class="zona-bloque bloque-pendiente ${clasePlegado}"><div class="zona-header header-pendiente" onclick="toggleBloque('${clave}')"><div><span class="chevron">▼</span><span>📋 ${zonaItem}</span> <span class="superzona-tag">${szNombre}</span></div><span>${lista.length} pendiente(s)</span></div><div class="grid-scroll"><div class="grid-fila grid-head"><div>Subzona</div><div>Inmobiliaria</div><div>Contacto</div><div>Interés</div><div>Añadido</div><div>Notas</div><div>Clasificar Llamada</div></div>${filasHTML}</div></div>`;
+                return `<div class="zona-bloque bloque-pendiente ${clasePlegado}"><div class="zona-header header-pendiente" onclick="toggleBloque('${clave}')"><div><span class="chevron">▼</span><span>📋 ${zonaItem}</span> <span class="superzona-tag">${szNombre}</span></div><span>${lista.length} pendiente(s)</span></div><div class="grid-scroll"><div class="grid-fila grid-head"><div>Subzona</div><div>Nombre</div><div>Contacto</div><div>Interés</div><div>Añadido</div><div>Notas</div><div>Clasificar Llamada</div></div>${filasHTML}</div></div>`;
             }).join('');
         }
 
+        // 2. SEGUIMIENTO POR WHATSAPP
+        if (whatsapps.length === 0) {
+            contWhatsapp.innerHTML = '<div class="empty-msg">No hay contactos en fase de WhatsApp.</div>';
+        } else {
+            const zonasWa = [...new Set(whatsapps.map(r => r.zona))].sort();
+            contWhatsapp.innerHTML = zonasWa.map(zonaItem => {
+                const lista = whatsapps.filter(r => r.zona === zonaItem).sort((a, b) => a.subzona.localeCompare(b.subzona));
+                const szNombre = lista[0].superzona;
+                const filasHTML = lista.map(r => {
+                    const nEsc = r.nombre.replace(/'/g, "\\'");
+                    const zEsc = r.zona.replace(/'/g, "\\'");
+                    const subEsc = r.subzona.replace(/'/g, "\\'");
+                    const cEsc = r.contacto.replace(/'/g, "\\'");
+                    return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto}</div><div>${r.interes}</div><div>${r.fechaLlamada}</div><div>${r.notas || '-'}</div><div class="actions"><button class="btn-sm btn-outline" onclick="copiarMensajeAgente('${nEsc}', '${zEsc}', '${subEsc}', '${cEsc}', 'espera', '${hoy}')" title="Enviar WhatsApp ahora">💬 Msg</button><button class="btn-sm btn-success" onclick="moverAVisita(${r.id})" title="Responde → Visita">✅</button><button class="btn-sm btn-navy" onclick="moverACorreo(${r.id})" title="Sin respuesta → Correo en 8 días">📧 +8d</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
+                }).join('');
+                const clave = `wa-${zonaItem}`;
+                const clasePlegado = bloquesDesplegados[clave] ? '' : 'plegado';
+                return `<div class="zona-bloque bloque-pendiente ${clasePlegado}"><div class="zona-header header-pendiente" onclick="toggleBloque('${clave}')"><div><span class="chevron">▼</span><span>💬 ${zonaItem}</span> <span class="superzona-tag">${szNombre}</span></div><span>${lista.length} en WhatsApp</span></div><div class="grid-scroll"><div class="grid-fila grid-head"><div>Subzona</div><div>Nombre</div><div>Contacto</div><div>Interés</div><div>Paso a WA</div><div>Notas</div><div>Siguiente Paso</div></div>${filasHTML}</div></div>`;
+            }).join('');
+        }
+
+        // 3. SEGUIMIENTO POR CORREO (+8 DÍAS)
+        if (correos.length === 0) {
+            contCorreo.innerHTML = '<div class="empty-msg">No hay contactos pendientes de correo electrónico.</div>';
+        } else {
+            const zonasMail = [...new Set(correos.map(r => r.zona))].sort();
+            contCorreo.innerHTML = zonasMail.map(zonaItem => {
+                const lista = correos.filter(r => r.zona === zonaItem).sort((a, b) => a.subzona.localeCompare(b.subzona) || a.fechaReLlamada.localeCompare(b.fechaReLlamada));
+                const szNombre = lista[0].superzona;
+                const filasHTML = lista.map(r => {
+                    const tocaEmail = r.fechaReLlamada <= hoy;
+                    const nEsc = r.nombre.replace(/'/g, "\\'");
+                    const zEsc = r.zona.replace(/'/g, "\\'");
+                    const subEsc = r.subzona.replace(/'/g, "\\'");
+                    return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto}</div><div>${r.interes}</div><div>${r.fechaReLlamada} ${tocaEmail ? '<span class="badge-alert">¡ENVIAR!</span>' : ''}</div><div>${r.notas || '-'}</div><div class="actions"><button class="btn-sm btn-outline" onclick="abrirCorreoAgente('${nEsc}', '${zEsc}', '${subEsc}')" title="Redactar Email">✉️ Email</button><button class="btn-sm btn-success" onclick="moverAVisita(${r.id})" title="Acepta o Visita Puerta Fría">🚶 Visita</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
+                }).join('');
+                const clave = `mail-${zonaItem}`;
+                const clasePlegado = bloquesDesplegados[clave] ? '' : 'plegado';
+                return `<div class="zona-bloque bloque-espera ${clasePlegado}"><div class="zona-header header-espera" onclick="toggleBloque('${clave}')"><div><span class="chevron">▼</span><span>📧 ${zonaItem}</span> <span class="superzona-tag">${szNombre}</span></div><span>${lista.length} en correo</span></div><div class="grid-scroll"><div class="grid-fila grid-head"><div>Subzona</div><div>Nombre</div><div>Contacto</div><div>Interés</div><div>Fecha Email (+8d)</div><div>Notas</div><div>Siguiente Paso</div></div>${filasHTML}</div></div>`;
+            }).join('');
+        }
+
+        // 4. VISITAS PRESENCIALES
         if (visitas.length === 0) {
-            contVisitas.innerHTML = '<div class="empty-msg">No hay visitas programadas en este filtro.</div>';
+ contVisitas.innerHTML = '<div class="empty-msg">No hay visitas programadas en este filtro.</div>';
         } else {
             const zonasConVisitas = [...new Set(visitas.map(r => r.zona))].sort();
             contVisitas.innerHTML = zonasConVisitas.map(zonaItem => {
@@ -1038,16 +1122,17 @@
                     const zEsc = r.zona.replace(/'/g, "\\'");
                     const subEsc = r.subzona.replace(/'/g, "\\'");
                     const cEsc = r.contacto.replace(/'/g, "\\'");
-                    return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto}</div><div>${r.interes}</div><div style="color: var(--success); font-weight: 700;">${r.fechaVisita}</div><div>${r.notas || '-'}</div><div class="actions"><button class="btn-sm btn-outline" onclick="copiarMensajeAgente('${nEsc}', '${zEsc}', '${subEsc}', '${cEsc}', 'visita', '${r.fechaVisita}')" title="Copiar mensaje">💬 Msg</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
+                    return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto}</div><div>${r.interes}</div><div style="color: var(--success); font-weight: 700;">${r.fechaVisita}</div><div>${r.notas || '-'}</div><div class="actions"><button class="btn-sm btn-outline" onclick="copiarMensajeAgente('${nEsc}', '${zEsc}', '${subEsc}', '${cEsc}', 'visita', '${r.fechaVisita}')" title="Confirmar por WhatsApp">💬 Msg</button><button class="btn-sm btn-navy" onclick="moverAEspera(${r.id})" title="Visita fallida → Esperar 6 meses">⏳ 6M</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
                 }).join('');
                 const clave = `vis-${zonaItem}`;
-               const clasePlegado = bloquesDesplegados[clave] ? '' : 'plegado';
-                return `<div class="zona-bloque bloque-visita ${clasePlegado}"><div class="zona-header header-visita" onclick="toggleBloque('${clave}')"><div><span class="chevron">▼</span><span>📍 ${zonaItem}</span> <span class="superzona-tag">${szNombre}</span></div><span>${lista.length} visita(s)</span></div><div class="grid-scroll"><div class="grid-fila grid-head"><div>Subzona</div><div>Inmobiliaria</div><div>Contacto</div><div>Interés</div><div>Fecha Visita</div><div>Notas</div><div>Acciones</div></div>${filasHTML}</div></div>`;
+                const clasePlegado = bloquesDesplegados[clave] ? '' : 'plegado';
+                return `<div class="zona-bloque bloque-visita ${clasePlegado}"><div class="zona-header header-visita" onclick="toggleBloque('${clave}')"><div><span class="chevron">▼</span><span>📍 ${zonaItem}</span> <span class="superzona-tag">${szNombre}</span></div><span>${lista.length} visita(s)</span></div><div class="grid-scroll"><div class="grid-fila grid-head"><div>Subzona</div><div>Nombre</div><div>Contacto</div><div>Interés</div><div>Fecha Visita</div><div>Notas</div><div>Acciones</div></div>${filasHTML}</div></div>`;
             }).join('');
         }
 
+        // 5. EN ESPERA (6 MESES)
         if (espera.length === 0) {
-            contEspera.innerHTML = '<div class="empty-msg">No hay agencias en espera en este filtro.</div>';
+            contEspera.innerHTML = '<div class="empty-msg">No hay registros en espera a 6 meses en este filtro.</div>';
         } else {
             const zonasConEspera = [...new Set(espera.map(r => r.zona))].sort();
             contEspera.innerHTML = zonasConEspera.map(zonaItem => {
@@ -1059,11 +1144,11 @@
                     const zEsc = r.zona.replace(/'/g, "\\'");
                     const subEsc = r.subzona.replace(/'/g, "\\'");
                     const cEsc = r.contacto.replace(/'/g, "\\'");
-                    return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto}</div><div>${r.fechaLlamada}</div><div>${r.fechaReLlamada} ${vencido ? '<span class="badge-alert">¡LLAMAR!</span>' : ''}</div><div>${r.notas || '-'}</div><div class="actions"><button class="btn-sm btn-success" onclick="moverAVisita(${r.id})" title="Pasar a visita">✅</button><button class="btn-sm btn-outline" onclick="copiarMensajeAgente('${nEsc}', '${zEsc}', '${subEsc}', 'espera', '${r.fechaReLlamada}')" title="Copiar mensaje">💬</button><button class="btn-sm btn-outline" onclick="crearGoogleCalendar('${nEsc}', '${zEsc}', '${subEsc}', '${cEsc}', '${r.fechaReLlamada}')" title="Google Calendar">📅</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
+                    return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto}</div><div>${r.fechaLlamada}</div><div>${r.fechaReLlamada} ${vencido ? '<span class="badge-alert">¡LLAMAR!</span>' : ''}</div><div>${r.notas || '-'}</div><div class="actions"><button class="btn-sm btn-outline" onclick="volverAPendiente(${r.id})" title="Reiniciar ciclo → Volver a Llamadas">🔄</button><button class="btn-sm btn-success" onclick="moverAVisita(${r.id})" title="Pasar a visita">✅</button><button class="btn-sm btn-outline" onclick="copiarMensajeAgente('${nEsc}', '${zEsc}', '${subEsc}', '${cEsc}', 'espera', '${r.fechaReLlamada}')" title="WhatsApp">💬</button><button class="btn-sm btn-outline" onclick="crearGoogleCalendar('${nEsc}', '${zEsc}', '${subEsc}', '${cEsc}', '${r.fechaReLlamada}')" title="Google Calendar">📅</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
                 }).join('');
                 const clave = `esp-${zonaItem}`;
                 const clasePlegado = bloquesDesplegados[clave] ? '' : 'plegado';
-                return `<div class="zona-bloque bloque-espera ${clasePlegado}"><div class="zona-header header-espera" onclick="toggleBloque('${clave}')"><div><span class="chevron">▼</span><span>📍 ${zonaItem}</span> <span class="superzona-tag">${szNombre}</span></div><span>${lista.length} en espera</span></div><div class="grid-scroll"><div class="grid-fila grid-head"><div>Subzona</div><div>Inmobiliaria</div><div>Contacto</div><div>Llamada</div><div>Volver a Llamar (6M)</div><div>Notas</div><div>Acciones</div></div>${filasHTML}</div></div>`;
+                return `<div class="zona-bloque bloque-espera ${clasePlegado}"><div class="zona-header header-espera" onclick="toggleBloque('${clave}')"><div><span class="chevron">▼</span><span>📍 ${zonaItem}</span> <span class="superzona-tag">${szNombre}</span></div><span>${lista.length} en espera</span></div><div class="grid-scroll"><div class="grid-fila grid-head"><div>Subzona</div><div>Nombre</div><div>Contacto</div><div>Llamada</div><div>Volver a Llamar (6M)</div><div>Notas</div><div>Acciones</div></div>${filasHTML}</div></div>`;
             }).join('');
         }
     }
