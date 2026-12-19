@@ -995,23 +995,28 @@
         await guardarDB();
     }
 
-    function abrirCorreoAgente(nombre, zona, subzona, notas, fechaVisita = '') {
-        const matchEmail = (notas || '').match(/\[Email:\s*([^\]]+)\]/i);
+           function abrirCorreoAgente(id) {
+        const item = registros.find(r => r.id === id);
+        if (!item) return;
+
+        const matchEmail = (item.notas || '').match(/\[Email:\s*([^\]]+)\]/i);
         const destinatario = matchEmail ? matchEmail[1].trim() : '';
 
-        // 🔗 SUSTITUYE ESTE ENLACE POR EL DE TU DOSSIER EN GOOGLE DRIVE / CANVA
-        const enlaceDossier = "https://google.com";
+        const enlaceDossier = "https://canva.link/jbkr3mkwclzdphg";
 
         const asunto = tablaActiva === 'autonomos'
-            ? `Visita y colaboración en reformas en ${zona} - Constructora Vargas`
-            : `Presentación Constructora Vargas y visita en ${subzona} (${zona}) - Dossier adjunto`;
+            ? `Visita y colaboración en reformas en ${item.zona} - Constructora Vargas`
+            : `Presentación Constructora Vargas y visita en ${item.subzona} (${item.zona}) - Dossier`;
 
         const cuerpo = tablaActiva === 'autonomos'
-            ? `Hola ${nombre},\n\nSomos la dirección de Constructora Vargas aquí en Bilbao. Estamos ampliando nuestra red de profesionales y gremios colaboradores para nuestras obras y reformas integrales en ${zona}.\n\nEsta semana estaremos visitando profesionales por la zona de ${subzona} y nos gustaría pasar 10 minutos a saludarte en persona para explicarte cómo trabajamos y valorar colaboraciones continuas.\n\n📄 Puedes ver nuestra presentación y trabajos aquí:\n${enlaceDossier}\n\nQuedamos a tu disposición.\n\nUn saludo,\nDirección - Constructora Vargas\nBilbao`
-            : `Hola equipo de ${nombre},\n\nSomos la dirección de Constructora Vargas aquí en Bilbao.\n\nNos especializamos en ayudar a agencias inmobiliarias de ${subzona} (${zona}) a desbloquear y cerrar más operaciones en pisos de segunda mano que necesitan reforma, aportando presupuesto rápido y respaldo técnico a vuestros compradores desde la primera visita.\n\n${fechaVisita ? `Tal como comentamos, os confirmamos nuestra visita presencial de cortesía (10 minutos) en vuestra oficina el próximo ${fechaVisita}.` : `Esta semana estaremos visitando oficinas por ${subzona} y nos encantaría pasar 10 minutos a saludaros en persona y dejaros nuestro dossier impreso.`}\n\n📄 Os adelantamos nuestro Dossier Corporativo de Colaboración para Agencias en este enlace:\n${enlaceDossier}\n\n¿Qué día u hora os viene mejor para saludaros brevemente?\n\nUn saludo cordial,\nDirección - Constructora Vargas\nBilbao`;
+            ? `Hola ${item.nombre},\n\nSomos la dirección de Constructora Vargas aquí en Bilbao. Estamos ampliando nuestra red de profesionales y gremios colaboradores para nuestras obras y reformas integrales en ${item.zona}.\n\nEsta semana estaremos visitando profesionales por la zona de ${item.subzona} y nos gustaría pasar 10 minutos a saludarte en persona para explicarte cómo trabajamos y valorar colaboraciones continuas.\n\n📄 Puedes ver nuestra presentación y trabajos aquí:\n${enlaceDossier}\n\nQuedamos a tu disposición.\n\nUn saludo,\nDirección - Constructora Vargas\nBilbao`
+            : `Hola equipo de ${item.nombre},\n\nSomos la dirección de Constructora Vargas aquí en Bilbao.\n\nNos especializamos en ayudar a agencias inmobiliarias de ${item.subzona} (${item.zona}) a desbloquear y cerrar más operaciones en pisos de segunda mano que necesitan reforma, aportando presupuesto rápido y respaldo técnico a vuestros compradores desde la primera visita.\n\nEsta semana estaremos visitando oficinas por ${item.subzona} y nos encantaría pasar 10 minutos a saludaros en persona y dejaros nuestro dossier impreso.\n\n📄 Os adelantamos nuestro Dossier Corporativo de Colaboración para Agencias en este enlace:\n${enlaceDossier}\n\n¿Qué día u hora os viene mejor para saludaros brevemente?\n\nUn saludo cordial,\nDirección - Constructora Vargas\nBilbao`;
 
         navigator.clipboard.writeText(cuerpo).catch(() => {});
-        window.location.href = `mailto:${encodeURIComponent(destinatario)}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
+
+        const baseGmail = 'https://mail.' + 'google.com' + '/mail/?view=cm&fs=1&to=';
+        const urlGmail = baseGmail + encodeURIComponent(destinatario) + '&su=' + encodeURIComponent(asunto) + '&body=' + encodeURIComponent(cuerpo);
+        window.open(urlGmail, '_blank');
     }
 
         async function editarTelefono(id) {
@@ -1148,7 +1153,8 @@
                     const zEsc = r.zona.replace(/'/g, "\\'");
                     const subEsc = r.subzona.replace(/'/g, "\\'");
                     const notasEsc = (r.notas || '').replace(/'/g, "\\'").replace(/\n/g, ' ');
-                    return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto} <button type="button" onclick="editarEmail(${r.id})" title="Guardar Email" style="background:none; border:none; padding:0 3px; cursor:pointer; font-size:0.85rem;">✏️@</button><button type="button" onclick="window.open('https://google.com' + '/search?q=' + encodeURIComponent(r.nombre + ' ' + r.zona + ' correo email contacto'), '_blank')" title="Buscar email en Google" style="background:none; border:none; padding:0 3px; cursor:pointer; font-size:0.85rem;">🔍</button></div><div>${r.interes}</div><div>${r.fechaReLlamada} ${tocaEmail ? '<span class="badge-alert">¡ENVIAR!</span>' : ''}</div><div>${r.notas || '-'}</div><div class="actions"><button class="btn-sm btn-outline" onclick="abrirCorreoAgente('${nEsc}', '${zEsc}', '${subEsc}', '${notasEsc}')" title="Enviar presentación y dossier">✉️ Email</button><button class="btn-sm btn-success" onclick="moverAVisita(${r.id})" title="Acepta o Visita Puerta Fría">🚶 Visita</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
+                    return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto} <button type="button" onclick="editarEmail(${r.id})" title="Guardar Email" style="background:none; border:none; padding:0 3px; cursor:pointer; font-size:0.85rem;">✏️@</button><button type="button" onclick="window.open('https://google.com' + '/search?q=' + encodeURIComponent(r.nombre + ' ' + r.zona + ' correo email contacto'), '_blank')" title="Buscar email en Google" style="background:none; border:none; padding:0 3px; cursor:pointer; font-size:0.85rem;">🔍</button></div><div>${r.interes}</div><div>${r.fechaReLlamada} ${tocaEmail ? '<span class="badge-alert">¡ENVIAR!</span>' : ''}</div><div>${r.notas || '-'}</div><div class="actions"><button class="btn-sm btn-outline" onclick="abrirCorreoAgente(${r.id})" title="Abrir Gmail con presentación y dossier">✉️ Email</button>
+<button class="btn-sm btn-success" onclick="moverAVisita(${r.id})" title="Acepta o Visita Puerta Fría">🚶 Visita</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
                 }).join('');
 
                 const clave = `mail-${zonaItem}`;
