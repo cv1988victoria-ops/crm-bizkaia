@@ -9,6 +9,11 @@
        <link rel="icon" type="image/png" href="./Logotipo%20corporativo%20Grupo%20Vargas.png?v=4">
     <link rel="apple-touch-icon" href="./Logotipo%20corporativo%20Grupo%20Vargas.png?v=4">
 
+        <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    <script>
+        emailjs.init("CoCjVb9jvsChrJmQN");
+    </script>
+
     <style>
         :root {
             --navy: #0b192c;
@@ -995,14 +1000,21 @@
         await guardarDB();
     }
 
-           function abrirCorreoAgente(id) {
+              async function abrirCorreoAgente(id) {
         const item = registros.find(r => r.id === id);
         if (!item) return;
 
-        const matchEmail = (item.notas || '').match(/\[Email:\s*([^\]]+)\]/i);
-        const destinatario = matchEmail ? matchEmail[1].trim() : '';
+        let matchEmail = (item.notas || '').match(/\[Email:\s*([^\]]+)\]/i);
+        let destinatario = matchEmail ? matchEmail[1].trim() : '';
 
-        const enlaceDossier = "https://canva.link/jbkr3mkwclzdphg";
+        if (!destinatario) {
+            const nuevo = prompt(`"${item.nombre}" aún no tiene email guardado. Escríbelo aquí para enviarlo ahora:`);
+            if (!nuevo || !nuevo.includes('@')) return;
+            destinatario = nuevo.trim();
+            item.notas = `[Email: ${destinatario}] ${(item.notas || '').trim()}`.trim();
+        }
+
+        const enlaceDossier = "https://canva.link" + "/jbkr3mkwclzdphg";
 
         const asunto = tablaActiva === 'autonomos'
             ? `Visita y colaboración en reformas en ${item.zona} - Constructora Vargas`
@@ -1012,13 +1024,22 @@
             ? `Hola ${item.nombre},\n\nSomos la dirección de Constructora Vargas aquí en Bilbao. Estamos ampliando nuestra red de profesionales y gremios colaboradores para nuestras obras y reformas integrales en ${item.zona}.\n\nEsta semana estaremos visitando profesionales por la zona de ${item.subzona} y nos gustaría pasar 10 minutos a saludarte en persona para explicarte cómo trabajamos y valorar colaboraciones continuas.\n\n📄 Puedes ver nuestra presentación y trabajos aquí:\n${enlaceDossier}\n\nQuedamos a tu disposición.\n\nUn saludo,\nDirección - Constructora Vargas\nBilbao`
             : `Hola equipo de ${item.nombre},\n\nSomos la dirección de Constructora Vargas aquí en Bilbao.\n\nNos especializamos en ayudar a agencias inmobiliarias de ${item.subzona} (${item.zona}) a desbloquear y cerrar más operaciones en pisos de segunda mano que necesitan reforma, aportando presupuesto rápido y respaldo técnico a vuestros compradores desde la primera visita.\n\nEsta semana estaremos visitando oficinas por ${item.subzona} y nos encantaría pasar 10 minutos a saludaros en persona y dejaros nuestro dossier impreso.\n\n📄 Os adelantamos nuestro Dossier Corporativo de Colaboración para Agencias en este enlace:\n${enlaceDossier}\n\n¿Qué día u hora os viene mejor para saludaros brevemente?\n\nUn saludo cordial,\nDirección - Constructora Vargas\nBilbao`;
 
-        navigator.clipboard.writeText(cuerpo).catch(() => {});
+        if (!confirm(`¿Enviar correo ahora a ${destinatario} desde construccionesvargashnos@gmail.com y pasar "${item.nombre}" a Visitas Presenciales?`)) {
+            return;
+        }
 
-                const remitente = 'construccionesvargashnos@gmail.com';
-        const baseGmail = 'https://mail.' + 'google.com' + '/mail/?authuser=' + encodeURIComponent(remitente) + '&view=cm&fs=1&to=';
-        const urlGmail = baseGmail + encodeURIComponent(destinatario) + '&su=' + encodeURIComponent(asunto) + '&body=' + encodeURIComponent(cuerpo);
-        window.open(urlGmail, '_blank');
+        try {
+            await emailjs.send("service_wmzhlto", "template_e8jr8s", {
+                to_email: destinatario,
+                subject: asunto,
+                message: cuerpo
+            });
 
+            alert(`✅ Correo enviado con éxito a ${destinatario}. Pasando automáticamente a 4. Visitas Presenciales...`);
+            await moverAVisita(id);
+        } catch (err) {
+            alert("❌ Error enviando correo: " + (err.text || JSON.stringify(err)));
+        }
     }
 
         async function editarTelefono(id) {
