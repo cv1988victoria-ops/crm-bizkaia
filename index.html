@@ -1119,7 +1119,7 @@
         const contVisitas = document.getElementById('contenedorVisitas');
         const contEspera = document.getElementById('contenedorEspera');
 
-        // 1. PENDIENTES DE LLAMADA
+               // 1. PENDIENTES DE LLAMADA
         if (pendientes.length === 0) {
             contPendientes.innerHTML = '<div class="empty-msg">No tienes llamadas pendientes en este filtro. ¡Buen trabajo!</div>';
         } else {
@@ -1130,7 +1130,8 @@
                 const filasHTML = lista.map(r => {
                     const soloNum = r.contacto.replace(/[^\d+]/g, '');
                     const btnLlamar = soloNum ? `<a href="tel:${soloNum}" style="text-decoration:none;"><button type="button" class="btn-sm btn-outline" title="Llamar ahora">📞</button></a>` : '';
-                   return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto}</div><div>${r.interes}</div><div style="color: var(--success); font-weight: 700;">${r.fechaVisita}</div><div>${r.notas || '-'}</div><div class="actions"><button class="btn-sm btn-navy" onclick="moverAEspera(${r.id})" title="Visita fallida → Archivar a 6 meses">⏳ 6M</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
+                    return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto} <button type="button" onclick="editarTelefono(${r.id})" title="Editar teléfono" style="background:none; border:none; padding:0 3px; cursor:pointer; font-size:0.85rem;">✏️</button><button type="button" onclick="window.open('https://google.com' + '/search?q=' + encodeURIComponent(r.nombre + ' ' + r.zona + ' telefono'), '_blank')" title="Buscar en Google" style="background:none; border:none; padding:0 3px; cursor:pointer; font-size:0.85rem;">🔍</button></div><div>${r.interes}</div><div>${r.fechaLlamada}</div><div>${r.notas || '-'}</div><div class="actions">${btnLlamar}<button class="btn-sm btn-navy" onclick="clasificarConNotaDesdeCola(${r.id})" title="Clasificar con nota">🤖</button><button class="btn-sm" style="background:#25D366; color:#ffffff; border:none; display:inline-flex; align-items:center; justify-content:center;" onclick="moverAWhatsapp(${r.id})" title="No contesta → Pasar a WhatsApp"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/></svg></button><button class="btn-sm btn-success" onclick="moverAVisita(${r.id})" title="Acepta Visita">✅</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
+                }).join('');
                 const clave = `pend-${zonaItem}`;
                 const clasePlegado = bloquesDesplegados[clave] ? '' : 'plegado';
                 return `<div class="zona-bloque bloque-pendiente ${clasePlegado}"><div class="zona-header header-pendiente" onclick="toggleBloque('${clave}')"><div><span class="chevron">▼</span><span>📋 ${zonaItem}</span> <span class="superzona-tag">${szNombre}</span></div><span>${lista.length} pendiente(s)</span></div><div class="grid-scroll"><div class="grid-fila grid-head"><div>Subzona</div><div>Nombre</div><div>Contacto</div><div>Interés</div><div>Añadido</div><div>Notas</div><div>Clasificar Llamada</div></div>${filasHTML}</div></div>`;
@@ -1184,21 +1185,16 @@
             }).join('');
         }
 
-        // 4. VISITAS PRESENCIALES
+               // 4. VISITAS PRESENCIALES
         if (visitas.length === 0) {
- contVisitas.innerHTML = '<div class="empty-msg">No hay visitas programadas en este filtro.</div>';
+            contVisitas.innerHTML = '<div class="empty-msg">No hay visitas programadas en este filtro.</div>';
         } else {
             const zonasConVisitas = [...new Set(visitas.map(r => r.zona))].sort();
             contVisitas.innerHTML = zonasConVisitas.map(zonaItem => {
                 const lista = visitas.filter(r => r.zona === zonaItem).sort((a, b) => a.subzona.localeCompare(b.subzona) || a.fechaVisita.localeCompare(b.fechaVisita));
                 const szNombre = lista[0].superzona;
                 const filasHTML = lista.map(r => {
-                    const nEsc = r.nombre.replace(/'/g, "\\'");
-                    const zEsc = r.zona.replace(/'/g, "\\'");
-                    const subEsc = r.subzona.replace(/'/g, "\\'");
-                    const cEsc = r.contacto.replace(/'/g, "\\'");
-                    return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto}</div><div>${r.interes}</div><div style="color: var(--success); font-weight: 700;">${r.fechaVisita}</div><div>${r.notas || '-'}</div><div class="actions"><button class="btn-sm" style="background:#25D366; color:#ffffff; border:none; display:inline-flex; align-items:center; gap:4px;" onclick="copiarMensajeAgente('${nEsc}', '${zEsc}', '${subEsc}', '${cEsc}', 'visita', '${r.fechaVisita}')" title="Confirmar por WhatsApp"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/></svg> WA</button>
-<button class="btn-sm btn-navy" onclick="moverAEspera(${r.id})" title="Visita fallida → Esperar 6 meses">⏳ 6M</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
+                    return `<div class="grid-fila"><div><span class="badge-subzona">${r.subzona}</span></div><div><strong>${r.nombre}</strong></div><div>${r.contacto}</div><div>${r.interes}</div><div style="color: var(--success); font-weight: 700;">${r.fechaVisita}</div><div>${r.notas || '-'}</div><div class="actions"><button class="btn-sm btn-navy" onclick="moverAEspera(${r.id})" title="Visita fallida → Esperar 6 meses">⏳ 6M</button><button class="btn-sm btn-danger" onclick="eliminar(${r.id})" title="Eliminar">🗑️</button></div></div>`;
                 }).join('');
                 const clave = `vis-${zonaItem}`;
                 const clasePlegado = bloquesDesplegados[clave] ? '' : 'plegado';
